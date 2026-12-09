@@ -4,7 +4,7 @@
 #include <time.h>
 
 #include "version.h"
-#define WHDD_ABOUT "WHDD - disk drives diagnostic tool\n" \
+#define WHDD_ABOUT "vwhdd - disk drives diagnostic tool (fork of WHDD)\n" \
     "Revision " WHDD_VERSION "\n" \
     "License: GNU GPLv3\n" \
 

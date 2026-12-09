@@ -1,0 +1,29 @@
+ARG BASE_IMAGE=fedora:latest
+
+FROM ${BASE_IMAGE} AS build
+# hadolint ignore=DL3041
+RUN dnf install -y --setopt=install_weak_deps=False \
+        rpm-build \
+        tar \
+        gzip \
+        cmake \
+        ninja-build \
+        gcc \
+        gcc-c++ \
+        pkgconf-pkg-config \
+        ncurses-devel \
+        qt6-qtbase-devel \
+    && dnf clean all
+COPY . /src
+WORKDIR /src
+RUN ver="$(cat VERSION)" \
+    && mkdir -p /stage /root/rpmbuild/SOURCES \
+    && cp -a /src "/stage/vwhdd-${ver}" \
+    && rm -rf "/stage/vwhdd-${ver}/.git" \
+    && tar -C /stage -czf "/root/rpmbuild/SOURCES/vwhdd-${ver}.tar.gz" "vwhdd-${ver}" \
+    && rpmbuild -ba --define "ver ${ver}" packaging/rpm/vwhdd.spec \
+    && mkdir -p /out \
+    && find /root/rpmbuild/RPMS -name '*.rpm' ! -name '*debug*' -exec cp {} /out/ \;
+
+FROM scratch AS out
+COPY --from=build /out/ /

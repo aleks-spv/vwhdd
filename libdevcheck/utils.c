@@ -20,6 +20,7 @@ char *cmd_output(char *command_line) {
     assert(r != -1);
     FILE *pipe;
     pipe = popen(avoid_stderr, "r");
+    free(avoid_stderr);
     if (!pipe) {
         dc_log(DC_LOG_FATAL, "Failed to exec '%s'\n", command_line);
         return NULL;
@@ -33,7 +34,7 @@ char *cmd_output(char *command_line) {
         r = fread(buf, 1, sizeof(buf), pipe);
         // append to buffer
         if (r == 0)
-            continue;
+            break;  // EOF or read error; continue would spin forever on error
 
         new_all = realloc(all, all_len + r);
         if (!new_all)
@@ -200,8 +201,8 @@ int dc_dev_get_native_max_lba(char *dev_fs_path, uint64_t *max_lba) {
     prepare_scsi_command_from_ata(&scsi_command, &ata_command);
     ioctl_ret = ioctl(fd, SG_IO, &scsi_command);
     close(fd);
-    if (ioctl_ret)
-        return -1;
+    if (ioctl_ret || scsi_ata_check_return_status(&scsi_command) != DC_BlockStatus_eOk)
+        return -1;  // aborted command would read as LBA 0 and fake an HPA
     ScsiAtaReturnDescriptor scsi_ata_ret;
     fill_scsi_ata_return_descriptor(&scsi_ata_ret, &scsi_command);
     *max_lba = scsi_ata_ret.lba;
@@ -307,6 +308,7 @@ void dc_ata_ascii_to_c_string(uint8_t *ata_ascii_string, unsigned int ata_length
     int length = ata_length_in_words;
     uint8_t ii;
     char cl;
+    char *start = dst;
 
     /* find first non-space & print it */
     for (ii = 0; ii< length; ii++) {
@@ -331,10 +333,6 @@ void dc_ata_ascii_to_c_string(uint8_t *ata_ascii_string, unsigned int ata_length
     *dst = '\0';
 
     // Erase trailing spaces
-    while (1) {
-        dst--;
-        if (*dst != ' ')
-            break;
-        *dst = '\0';
-    }
+    while (dst > start && dst[-1] == ' ')
+        *--dst = '\0';
 }

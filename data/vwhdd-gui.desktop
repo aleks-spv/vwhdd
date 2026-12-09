@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=vwhdd
+GenericName=Disk Diagnostics
+Comment=Surface scan, SMART and bad block check for HDD/SSD/NVMe/SAS
+Exec=pkexec /usr/sbin/vwhdd-gui
+Icon=vwhdd
+Terminal=false
+Categories=System;Utility;
+Keywords=disk;hdd;ssd;smart;bad;block;

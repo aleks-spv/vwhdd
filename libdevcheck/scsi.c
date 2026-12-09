@@ -65,6 +65,10 @@ int get_sense_key_from_sense_buffer(uint8_t *buf) {
 }
 
 DC_BlockStatus scsi_ata_check_return_status(ScsiCommand *scsi_command) {
+    // Transport/host failures leave status 0: never report them as a good read.
+    if (scsi_command->io_hdr.host_status)
+        return scsi_command->io_hdr.host_status == 0x03 /* DID_TIME_OUT */
+            ? DC_BlockStatus_eTimeout : DC_BlockStatus_eError;
     if (scsi_command->io_hdr.status == 0)
         return DC_BlockStatus_eOk;
     if (scsi_command->io_hdr.status != 0x02 /* CHECK_CONDITION */)

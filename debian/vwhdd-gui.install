@@ -1,0 +1,4 @@
+usr/sbin/vwhdd-gui
+usr/share/applications/vwhdd-gui.desktop
+usr/share/polkit-1/actions/io.github.vwhdd.gui.policy
+usr/share/icons/hicolor/scalable/apps/vwhdd.svg

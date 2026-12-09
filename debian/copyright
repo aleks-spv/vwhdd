@@ -1,0 +1,25 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: whdd
+Upstream-Contact: Andrey Utkin <andrey.od.utkin@gmail.com>
+
+Files: *
+Copyright: Andrey Utkin and contributors
+License: GPL-3+
+ This program is free software: you can redistribute it and/or modify
+ it under the terms of the GNU General Public License as published by
+ the Free Software Foundation, either version 3 of the License, or
+ (at your option) any later version.
+ .
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
+ .
+ On Debian systems, the complete text of the GNU General Public
+ License version 3 can be found in '/usr/share/common-licenses/GPL-3'.
+
+Files: version.sh
+Copyright: Andrey Utkin and contributors
+License: BSD
+ Build scripts are BSD-licensed, as stated in the COPYING file of the
+ upstream source. The repository does not name the exact BSD variant.

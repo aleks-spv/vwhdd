@@ -1,0 +1,32 @@
+Source: vwhdd
+Section: admin
+Priority: optional
+Maintainer: vwhdd maintainers <vwhdd@localhost>
+Build-Depends: debhelper-compat (= 13),
+ cmake,
+ pkgconf,
+ libncurses-dev,
+ qt6-base-dev
+Standards-Version: 4.6.2
+Rules-Requires-Root: no
+
+Package: vwhdd
+Architecture: linux-any
+Depends: ${shlibs:Depends}, ${misc:Depends}, smartmontools
+Recommends: hdparm
+Description: disk drive diagnostic and recovery tool (Victoria-style TUI)
+ vwhdd is a diagnostic and recovery tool for block devices (HDD, SSD,
+ NVMe, SAS) with an ncurses interface in the style of Victoria/MHDD.
+ It provides surface read/verify tests with a latency map, zero-fill,
+ device copy with bad-block read strategies, SMART display and HPA
+ management.
+ .
+ This package also contains the command-line front end vwhdd-cli.
+
+Package: vwhdd-gui
+Architecture: linux-any
+Depends: ${shlibs:Depends}, ${misc:Depends}, smartmontools, pkexec | policykit-1
+Recommends: hdparm
+Description: Qt6 graphical frontend for vwhdd
+ Graphical front end for the vwhdd disk diagnostic and recovery tool,
+ built with Qt6. Privileged device access is authorized through polkit.

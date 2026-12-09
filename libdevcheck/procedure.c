@@ -42,6 +42,14 @@ DC_Procedure *dc_get_procedure_by_index(int index) {
     return entry;
 }
 
+static void free_option_strings(DC_Procedure *procedure, void *priv) {
+    if (!priv)
+        return;
+    for (int i = 0; procedure->options && procedure->options[i].name; i++)
+        if (procedure->options[i].type == DC_ProcedureOptionType_eString)
+            free(*(char**)((uint8_t*)priv + procedure->options[i].offset));
+}
+
 int dc_procedure_open(DC_Procedure *procedure, DC_Dev *dev, DC_ProcedureCtx **ctx_arg, DC_OptionSetting options[]) {
     DC_ProcedureCtx *ctx = calloc(1, sizeof(*ctx));
     int i;
@@ -62,6 +70,7 @@ int dc_procedure_open(DC_Procedure *procedure, DC_Dev *dev, DC_ProcedureCtx **ct
         switch (opt->type) {
             case DC_ProcedureOptionType_eInt64:
                 ret = sscanf(setting.value, "%"PRId64, (int64_t*)((uint8_t*)ctx->priv + opt->offset));
+                free(setting.value);
                 break;
             case DC_ProcedureOptionType_eString:
                 *(const char**)((uint8_t*)ctx->priv + opt->offset) = setting.value;
@@ -83,6 +92,7 @@ int dc_procedure_open(DC_Procedure *procedure, DC_Dev *dev, DC_ProcedureCtx **ct
                             goto fail_priv;
                         break;
                     case DC_ProcedureOptionType_eString:
+                        free(*(char**)((uint8_t*)ctx->priv + opt->offset));  // the suggested default
                         *(const char**)((uint8_t*)ctx->priv + opt->offset) = strdup(options[arg_i].value);
                         break;
                 }
@@ -91,18 +101,23 @@ int dc_procedure_open(DC_Procedure *procedure, DC_Dev *dev, DC_ProcedureCtx **ct
     }
     ctx->dev = dev;
     ctx->procedure = procedure;
+    ret = procedure->open(ctx);
+    if (ret)  // open() cleans up its own resources; callers never close a failed ctx
+        goto fail_priv;
     *ctx_arg = ctx;
-    return procedure->open(ctx);
+    return 0;
 
 fail_priv:
+    free_option_strings(procedure, ctx->priv);
+    free(ctx->priv);
     free(ctx);
-    // TODO Free option strings buffers
 fail_ctx:
     return 1;
 }
 
 void dc_procedure_close(DC_ProcedureCtx *ctx) {
     ctx->procedure->close(ctx);
+    free_option_strings(ctx->procedure, ctx->priv);
     free(ctx->priv);
     free(ctx);
 }

@@ -13,6 +13,8 @@ struct dc_dev {
     uint64_t capacity;
     uint64_t native_capacity;
     int mounted;
+    int rotational;  // 1 HDD, 0 SSD/flash, -1 unknown
+    char transport[8];  // "sata", "sas", "nvme", "usb", "mmc", "?"
     struct dc_dev *next;
 };
 

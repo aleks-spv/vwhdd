@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #include <assert.h>
 #include <ctype.h>
+#include <limits.h>
 #include <stdio.h>
 #include <string.h>
 #include <sched.h>
@@ -50,6 +51,7 @@ int dc_init(void) {
     PROCEDURE_REGISTER(hpa_set);
     PROCEDURE_REGISTER(posix_write_zeros);
     PROCEDURE_REGISTER(copy);
+    PROCEDURE_REGISTER(read_remap);
     PROCEDURE_REGISTER(read_test);
     PROCEDURE_REGISTER(smart_show);
 #undef PROCEDURE_REGISTER
@@ -77,6 +79,10 @@ DC_DevList *dc_dev_list(void) {
 void dc_dev_list_free(DC_DevList *list) {
     while (list->arr) {
         DC_Dev *next = list->arr->next;
+        free(list->arr->dev_fs_name);
+        free(list->arr->dev_path);
+        free(list->arr->model_str);
+        free(list->arr->serial_no);
         free(list->arr);
         list->arr = next;
     }
@@ -155,6 +161,7 @@ static void dev_list_build(DC_DevList *dc_devlist) {
 
 static void dev_modelname_fill(DC_Dev *dev);
 static void dev_mounted_fill(DC_Dev *dev);
+static void dev_kind_fill(DC_Dev *dev);
 
 static void dev_list_fill_info(DC_DevList *list) {
     DC_Dev *dev = list->arr;
@@ -174,8 +181,33 @@ static void dev_list_fill_info(DC_DevList *list) {
         if (!dev->model_str)
             dev_modelname_fill(dev);
         dev_mounted_fill(dev);
+        dev_kind_fill(dev);
         dev = dev->next;
     }
+}
+
+static void dev_kind_fill(DC_Dev *dev) {
+    char path[PATH_MAX], real[PATH_MAX];
+    snprintf(path, sizeof(path), "/sys/block/%s/queue/rotational", dev->dev_fs_name);
+    FILE *f = fopen(path, "r");
+    dev->rotational = -1;
+    if (f) {
+        if (fscanf(f, "%d", &dev->rotational) != 1)
+            dev->rotational = -1;
+        fclose(f);
+    }
+
+    const char *t = "?";
+    snprintf(path, sizeof(path), "/sys/block/%s/device", dev->dev_fs_name);
+    if (!strncmp(dev->dev_fs_name, "nvme", 4))
+        t = "nvme";
+    else if (!strncmp(dev->dev_fs_name, "mmcblk", 6))
+        t = "mmc";
+    else if (realpath(path, real) && strstr(real, "/usb"))
+        t = "usb";
+    else if (!strncmp(dev->dev_fs_name, "sd", 2))
+        t = dev->ata_capable ? "sata" : "sas";  // SAT passthrough works only for ATA drives
+    snprintf(dev->transport, sizeof(dev->transport), "%s", t);
 }
 
 static void dev_modelname_fill(DC_Dev *dev) {
@@ -192,6 +224,10 @@ static void dev_modelname_fill(DC_Dev *dev) {
     char model[256];
     int r;
     r = fscanf(model_file, "%255[^\n]", model);
+    fclose(model_file);
+    if (r == 1)  // sysfs pads SCSI/NVMe model names with spaces
+        for (int i = strlen(model) - 1; i >= 0 && model[i] == ' '; i--)
+            model[i] = '\0';
     if (r != 1) {
         dc_log(DC_LOG_ERROR, "Outrageous error at scanning model name\n");
         return;
@@ -205,8 +241,12 @@ static void dev_mounted_fill(DC_Dev *dev) {
     if (!mtab)
         return;
     char line[200];
+    size_t n = strlen(dev->dev_path);
+    // sda matches sda1 but not sdaa1; mmcblk1/nvme0n1 match only their pN partitions
+    int ends_digit = n && dev->dev_path[n - 1] >= '0' && dev->dev_path[n - 1] <= '9';
     while (fgets(line, sizeof(line), mtab))
-        if (!strncmp(line, dev->dev_path, strlen(dev->dev_path))) {
+        if (!strncmp(line, dev->dev_path, n) &&
+            (line[n] == ' ' || (ends_digit ? line[n] == 'p' : (line[n] >= '0' && line[n] <= '9')))) {
             dev->mounted = 1;
             break;
         }
