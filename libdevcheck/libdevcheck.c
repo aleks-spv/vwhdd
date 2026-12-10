@@ -163,14 +163,32 @@ static void dev_modelname_fill(DC_Dev *dev);
 static void dev_mounted_fill(DC_Dev *dev);
 static void dev_kind_fill(DC_Dev *dev);
 
+static int sysfs_int(const char *dev_fs_name, const char *attr, int dflt) {
+    char path[PATH_MAX];
+    int v;
+    snprintf(path, sizeof(path), "/sys/block/%s/%s", dev_fs_name, attr);
+    FILE *f = fopen(path, "r");
+    if (!f)
+        return dflt;
+    if (fscanf(f, "%d", &v) != 1 || v < 0)
+        v = dflt;
+    fclose(f);
+    return v;
+}
+
 static void dev_list_fill_info(DC_DevList *list) {
     DC_Dev *dev = list->arr;
     while (dev) {
         memset(dev->identify, 0, sizeof(dev->identify));
         dev->ata_capable = !dc_dev_ata_identify(dev->dev_path, dev->identify);
+        dev->sector_size = sysfs_int(dev->dev_fs_name, "queue/logical_block_size", 512);
+        dev->phys_sector_size = sysfs_int(dev->dev_fs_name, "queue/physical_block_size", dev->sector_size);
         if (dev->ata_capable) {
             dc_dev_get_capacity(dev->dev_path, &dev->capacity);
             dc_dev_get_native_capacity(dev->dev_path, &dev->native_capacity);
+            // those helpers count ATA LBAs as 512 bytes; 4Kn drives use 4096-byte LBAs
+            dev->capacity = dev->capacity / 512 * dev->sector_size;
+            dev->native_capacity = dev->native_capacity / 512 * dev->sector_size;
             dev->serial_no = calloc(1, 21);
             dc_ata_ascii_to_c_string(dev->identify + 20, 10, dev->serial_no);
             dev->model_str = calloc(1, 41);
@@ -188,14 +206,7 @@ static void dev_list_fill_info(DC_DevList *list) {
 
 static void dev_kind_fill(DC_Dev *dev) {
     char path[PATH_MAX], real[PATH_MAX];
-    snprintf(path, sizeof(path), "/sys/block/%s/queue/rotational", dev->dev_fs_name);
-    FILE *f = fopen(path, "r");
-    dev->rotational = -1;
-    if (f) {
-        if (fscanf(f, "%d", &dev->rotational) != 1)
-            dev->rotational = -1;
-        fclose(f);
-    }
+    dev->rotational = sysfs_int(dev->dev_fs_name, "queue/rotational", -1);
 
     const char *t = "?";
     snprintf(path, sizeof(path), "/sys/block/%s/device", dev->dev_fs_name);

@@ -49,7 +49,7 @@ void ui_header(DC_Dev *dev, const char *what) {
         int x = getcurx(stdscr);
         int room = COLS - x - right - 1;
         if (room > 0)
-            addnstr(buf, room);
+            addnstr(buf, room + (int)strlen(sep) - 1);  // addnstr counts bytes; sep may be 3-byte UTF-8
     }
     if (what && right < COLS - 20) {
         attron(A_BOLD);
@@ -287,7 +287,8 @@ void ui_banner(const char *text) {
 }
 
 static int smart_attr(const char *s) {
-    static const int critical[] = { 5, 10, 184, 187, 188, 196, 197, 198, 199, 201 };
+    static const int critical[] = { 5, 10, 171, 172, 181, 182, 184, 187, 188, 196, 197, 198, 199, 201 };
+    static const int wear[] = { 177, 202, 231, 232, 233 };
     int id, val, worst, thr;
     char name[64], flags[16], fail[16], raw[32];
     const char *colon = strchr(s, ':');
@@ -298,12 +299,20 @@ static int smart_attr(const char *s) {
         return COLOR_PAIR(PAIR_ERR) | A_BOLD;
     if (strstr(s, "PASSED"))
         return COLOR_PAIR(PAIR_OK) | A_BOLD;
+    // smartctl -x (brief format) ATA row: ID NAME FLAGS VALUE WORST THRESH FAIL RAW
     if (sscanf(s, "%d %63s %15s %d %d %d %15s %31s", &id, name, flags, &val, &worst, &thr, fail, raw) == 8) {
         if (strcmp(fail, "-"))
             return COLOR_PAIR(PAIR_ERR) | A_BOLD;
         for (size_t i = 0; i < sizeof(critical) / sizeof(critical[0]); i++)
             if (id == critical[i] && strtoull(raw, NULL, 10) > 0)
                 return COLOR_PAIR(PAIR_WARN) | A_BOLD;
+        for (size_t i = 0; i < sizeof(wear) / sizeof(wear[0]); i++)
+            if (id == wear[i] && val >= 1 && val <= 253) {
+                if (val <= 10)
+                    return COLOR_PAIR(PAIR_ERR) | A_BOLD;
+                if (val <= 30)
+                    return COLOR_PAIR(PAIR_WARN) | A_BOLD;
+            }
         return COLOR_PAIR(PAIR_PANEL);
     }
     // NVMe health log
@@ -311,6 +320,21 @@ static int smart_attr(const char *s) {
         return COLOR_PAIR(PAIR_ERR) | A_BOLD;
     if (colon && !strncmp(s, "Media and Data Integrity Errors", 31) && strtoull(colon + 1, NULL, 10))
         return COLOR_PAIR(PAIR_WARN) | A_BOLD;
+    if (colon && !strncmp(s, "Percentage Used:", 16)) {
+        unsigned long used = strtoul(colon + 1, NULL, 10);
+        if (used >= 90)
+            return COLOR_PAIR(PAIR_ERR) | A_BOLD;
+        if (used >= 70)
+            return COLOR_PAIR(PAIR_WARN) | A_BOLD;
+    }
+    // fixed cut-offs: the threshold line is not tracked while scanning
+    if (colon && !strncmp(s, "Available Spare:", 16)) {
+        unsigned long spare = strtoul(colon + 1, NULL, 10);
+        if (spare <= 10)
+            return COLOR_PAIR(PAIR_ERR) | A_BOLD;
+        if (spare <= 20)
+            return COLOR_PAIR(PAIR_WARN) | A_BOLD;
+    }
     if (!strncmp(s, "Error ", 6) && strstr(s, "occurred"))
         return COLOR_PAIR(PAIR_WARN);
     return COLOR_PAIR(PAIR_PANEL);

@@ -17,9 +17,8 @@
 #include "copy.h"
 
 static int SuggestDefaultValue(DC_Dev *dev, DC_OptionSetting *setting) {
-    (void)dev;
     if (!strcmp(setting->name, "api")) {
-        if (dev->ata_capable)
+        if (dev->ata_capable && dev->sector_size <= 512)
             setting->value = strdup("ata");
         else
             setting->value = strdup("posix");
@@ -63,8 +62,8 @@ static int Open(DC_ProcedureCtx *ctx) {
         return 1;
     }
 
-    if (priv->api == Api_eAta && !ctx->dev->ata_capable)
-        return 1;
+    if (priv->api == Api_eAta && (!ctx->dev->ata_capable || ctx->dev->sector_size > 512))
+        return 1;  // ATA LBAs below are computed in 512-byte units
 
     if (!strcmp(priv->read_strategy_str, "smart")) {
         priv->read_strategy = ReadStrategy_eSmart;

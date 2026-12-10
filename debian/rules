@@ -2,11 +2,18 @@
 
 export DEB_BUILD_MAINT_OPTIONS = hardening=+all
 
+# DEB_BUILD_PROFILES=nogui (dpkg-buildpackage -Pnogui): TUI/CLI package only, no Qt.
+ifneq (,$(filter nogui,$(DEB_BUILD_PROFILES)))
+VWHDD_GUI = OFF
+else
+VWHDD_GUI = ON
+endif
+
 %:
 	dh $@ --buildsystem=cmake
 
 override_dh_auto_configure:
-	dh_auto_configure -- -DVWHDD_GUI=ON -DCMAKE_BUILD_TYPE=Release
+	dh_auto_configure -- -DVWHDD_GUI=$(VWHDD_GUI) -DCMAKE_BUILD_TYPE=Release
 
 override_dh_auto_test:
 	dh_auto_test

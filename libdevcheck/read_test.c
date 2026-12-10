@@ -6,6 +6,7 @@
 #include <sys/stat.h>
 #include <sys/ioctl.h>
 #include <sys/mount.h>
+#include <sys/wait.h>
 #include <fcntl.h>
 #include <unistd.h>
 #include <errno.h>
@@ -50,9 +51,8 @@ typedef struct read_priv ReadPriv;
 extern DC_Procedure read_remap;
 
 static int SuggestDefaultValue(DC_Dev *dev, DC_OptionSetting *setting) {
-    (void)dev;
     if (!strcmp(setting->name, "api")) {
-        if (dev->ata_capable)
+        if (dev->ata_capable && dev->sector_size <= 512)
             setting->value = strdup("ata");
         else
             setting->value = strdup("posix");
@@ -86,6 +86,11 @@ static int Open(DC_ProcedureCtx *ctx) {
         return 1;
     if (priv->api == Api_eAta && !ctx->dev->ata_capable)
         return 1;
+    if (priv->api == Api_eAta && ctx->dev->sector_size > 512) {
+        dc_log(DC_LOG_ERROR, "api=ata works with 512-byte sectors only (device has %d); use api=posix\n",
+                ctx->dev->sector_size);
+        return 1;
+    }
     if (!strcmp(priv->order_str, "forward"))
         priv->order = 0;
     else if (!strcmp(priv->order_str, "backward"))
@@ -214,6 +219,24 @@ static int range_rewrite(ReadPriv *priv, uint64_t lba, uint64_t n) {
     return range_readable(priv, lba, n) == 1;
 }
 
+// SCSI REASSIGN BLOCKS (sg3_utils) for drives with automatic write reassignment (AWRE) off.
+static int scsi_reassign(DC_Dev *dev, uint64_t lba, uint64_t n) {
+    int bs = dev->sector_size > 512 ? dev->sector_size / 512 : 1;
+    char cmd[1024];
+    int len = snprintf(cmd, sizeof(cmd), "sg_reassign --address=");
+    for (uint64_t b = lba / bs; b <= (lba + n - 1) / bs && len < (int)sizeof(cmd) - 64; b++)
+        len += snprintf(cmd + len, sizeof(cmd) - len, "%s%"PRIu64, b == lba / bs ? "" : ",", b);
+    snprintf(cmd + len, sizeof(cmd) - len, " '%s' >/dev/null 2>&1", dev->dev_path);
+    int st = system(cmd);
+    int code = st == -1 || !WIFEXITED(st) ? -1 : WEXITSTATUS(st);
+    if (code == 127)
+        dc_log(DC_LOG_WARNING, "sg_reassign not found: install sg3-utils to reassign SAS sectors\n");
+    else
+        dc_log(code ? DC_LOG_WARNING : DC_LOG_INFO, "LBA %"PRIu64": REASSIGN BLOCKS %s\n", lba,
+                code ? "failed" : "done");
+    return code == 0;
+}
+
 // Victoria-style Remap/Erase of a block that failed to read.
 static void fix_block(DC_ProcedureCtx *ctx, ReadPriv *priv, uint64_t sectors) {
     uint64_t lba = priv->current_lba, end = lba + sectors;
@@ -234,6 +257,8 @@ static void fix_block(DC_ProcedureCtx *ctx, ReadPriv *priv, uint64_t sectors) {
             if (r == -1)  // no clear media error (timeout, transport): never write blindly
                 failed++;
             else if (range_rewrite(priv, s, n))
+                fixed++;
+            else if (!strcmp(ctx->dev->transport, "sas") && scsi_reassign(ctx->dev, s, n) && range_rewrite(priv, s, n))
                 fixed++;
             else
                 failed++;

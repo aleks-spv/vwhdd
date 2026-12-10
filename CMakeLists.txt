@@ -41,6 +41,7 @@ add_library(devcheck STATIC
     libdevcheck/scan_stats.c
     libdevcheck/passport.c
     libdevcheck/ata_settings.c
+    libdevcheck/erase.c
     ui_mutual.c
     )
 target_include_directories(devcheck PUBLIC

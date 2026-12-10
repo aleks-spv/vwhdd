@@ -166,6 +166,8 @@ char *dc_dev_passport(DC_Dev *dev) {
     fprintf(f, "Capacity\t%s bytes (%.1f GB)\n", commaprint(dev->capacity, num, sizeof(num)),
             dev->capacity / 1e9);
     fprintf(f, "Bus\t%s\n", dev->transport);
+    if (dev->sector_size)
+        fprintf(f, "Block size\t%d logical / %d physical bytes\n", dev->sector_size, dev->phys_sector_size);
     fprintf(f, "Type\t%s\n", dev->rotational == 1 ? "HDD" : dev->rotational == 0 ? "SSD / flash" : "?");
     if (dev->ata_capable)
         ata_passport(f, dev);

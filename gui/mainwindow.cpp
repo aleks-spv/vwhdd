@@ -724,6 +724,7 @@ void MainWindow::loadDemo() {
             devTable_->setItem(i, c, new QTableWidgetItem(rows[i][c]));
     devTable_->item(1, 7)->setForeground(Theme::warnColor());
     devTable_->selectRow(0);
+    smart_->setDemo();
     selftest_->setDemo();
     advanced_->setDemo();
     showPassport(QStringLiteral(

@@ -1,8 +1,11 @@
 ARG BASE_IMAGE=fedora:latest
 
 FROM ${BASE_IMAGE} AS build
+# OFF: only the vwhdd (TUI/CLI) package, Qt is not even installed.
+ARG VWHDD_GUI=ON
 # hadolint ignore=DL3041
-RUN dnf install -y --setopt=install_weak_deps=False \
+RUN if [ "${VWHDD_GUI}" = ON ]; then set -- qt6-qtbase-devel; else set --; fi \
+    && dnf install -y --setopt=install_weak_deps=False \
         rpm-build \
         tar \
         gzip \
@@ -12,16 +15,17 @@ RUN dnf install -y --setopt=install_weak_deps=False \
         gcc-c++ \
         pkgconf-pkg-config \
         ncurses-devel \
-        qt6-qtbase-devel \
+        "$@" \
     && dnf clean all
 COPY . /src
 WORKDIR /src
-RUN ver="$(cat VERSION)" \
+RUN if [ "${VWHDD_GUI}" = ON ]; then set --; else set -- --without gui; fi \
+    && ver="$(cat VERSION)" \
     && mkdir -p /stage /root/rpmbuild/SOURCES \
     && cp -a /src "/stage/vwhdd-${ver}" \
     && rm -rf "/stage/vwhdd-${ver}/.git" \
     && tar -C /stage -czf "/root/rpmbuild/SOURCES/vwhdd-${ver}.tar.gz" "vwhdd-${ver}" \
-    && rpmbuild -ba --define "ver ${ver}" packaging/rpm/vwhdd.spec \
+    && rpmbuild -ba --define "ver ${ver}" "$@" packaging/rpm/vwhdd.spec \
     && mkdir -p /out \
     && find /root/rpmbuild/RPMS -name '*.rpm' ! -name '*debug*' -exec cp {} /out/ \;
 

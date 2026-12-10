@@ -17,10 +17,20 @@
 namespace {
 
 // ATA attributes whose raw value signals media trouble
-const int kWatchedIds[] = {5, 10, 184, 187, 188, 196, 197, 198, 199};
+const int kWatchedIds[] = {5, 10, 171, 172, 181, 182, 184, 187, 188, 196, 197, 198, 199, 201};
+
+// ATA wear indicators, judged by normalized VALUE only (raw is ignored)
+const int kWearIds[] = {177, 202, 231, 232, 233};
 
 bool isWatched(int id) {
     for (int w : kWatchedIds)
+        if (w == id)
+            return true;
+    return false;
+}
+
+bool isWearId(int id) {
+    for (int w : kWearIds)
         if (w == id)
             return true;
     return false;
@@ -91,6 +101,33 @@ void SmartView::setDevice(const QString &devPath) {
         return;
     }
     refresh();
+}
+
+void SmartView::setDemo() {
+    static const char json[] = R"({
+      "model_name": "WDC WD10EZEX-00BN5A0", "serial_number": "WD-WCC3F7XXXXXX", "firmware_version": "01.01A01",
+      "user_capacity": {"bytes": 1000204886016}, "rotation_rate": 7200, "smart_status": {"passed": true},
+      "power_on_time": {"hours": 21503}, "temperature": {"current": 34},
+      "ata_smart_attributes": {"table": [
+        {"id": 1, "name": "Raw_Read_Error_Rate", "value": 200, "worst": 200, "thresh": 51, "raw": {"value": 12, "string": "12"}},
+        {"id": 3, "name": "Spin_Up_Time", "value": 175, "worst": 172, "thresh": 21, "raw": {"value": 2241, "string": "2241"}},
+        {"id": 4, "name": "Start_Stop_Count", "value": 97, "worst": 97, "thresh": 0, "raw": {"value": 3412, "string": "3412"}},
+        {"id": 5, "name": "Reallocated_Sector_Ct", "value": 199, "worst": 199, "thresh": 140, "raw": {"value": 8, "string": "8"}},
+        {"id": 7, "name": "Seek_Error_Rate", "value": 200, "worst": 200, "thresh": 0, "raw": {"value": 0, "string": "0"}},
+        {"id": 9, "name": "Power_On_Hours", "value": 71, "worst": 71, "thresh": 0, "raw": {"value": 21503, "string": "21503"}},
+        {"id": 10, "name": "Spin_Retry_Count", "value": 100, "worst": 100, "thresh": 0, "raw": {"value": 0, "string": "0"}},
+        {"id": 12, "name": "Power_Cycle_Count", "value": 97, "worst": 97, "thresh": 0, "raw": {"value": 3398, "string": "3398"}},
+        {"id": 194, "name": "Temperature_Celsius", "value": 109, "worst": 96, "thresh": 0, "raw": {"value": 34, "string": "34"}},
+        {"id": 196, "name": "Reallocated_Event_Count", "value": 199, "worst": 199, "thresh": 0, "raw": {"value": 1, "string": "1"}},
+        {"id": 197, "name": "Current_Pending_Sector", "value": 200, "worst": 200, "thresh": 0, "raw": {"value": 3, "string": "3"}},
+        {"id": 198, "name": "Offline_Uncorrectable", "value": 100, "worst": 253, "thresh": 0, "raw": {"value": 0, "string": "0"}},
+        {"id": 199, "name": "UDMA_CRC_Error_Count", "value": 200, "worst": 200, "thresh": 0, "raw": {"value": 0, "string": "0"}},
+        {"id": 200, "name": "Multi_Zone_Error_Rate", "value": 200, "worst": 200, "thresh": 0, "raw": {"value": 0, "string": "0"}}
+      ]}})";
+    QJsonObject o = QJsonDocument::fromJson(QByteArray(json)).object();
+    renderHeader(o);
+    renderTable(o);
+    showMessage(tr("Demo data"), false);
 }
 
 void SmartView::showMessage(const QString &text, bool warn) {
@@ -220,9 +257,12 @@ void SmartView::renderTable(const QJsonObject &o) {
             int value = a.value(QStringLiteral("value")).toInt();
             int thresh = a.value(QStringLiteral("thresh")).toInt();
             QJsonObject raw = a.value(QStringLiteral("raw")).toObject();
-            QColor fg, bg;
-            if (isWatched(id) && raw.value(QStringLiteral("value")).toDouble() > 0) {
-                QColor c = value <= thresh ? red : orange;
+            QColor fg, bg, c;
+            if (isWatched(id) && raw.value(QStringLiteral("value")).toDouble() > 0)
+                c = value <= thresh ? red : orange;
+            else if (isWearId(id) && value >= 1 && value <= 253 && value <= 30)
+                c = value <= 10 ? red : orange;
+            if (c.isValid()) {
                 fg = c;
                 bg = tint(c);
             }
@@ -239,6 +279,7 @@ void SmartView::renderTable(const QJsonObject &o) {
 
     if (o.contains(QStringLiteral("nvme_smart_health_information_log"))) {
         QJsonObject log = o.value(QStringLiteral("nvme_smart_health_information_log")).toObject();
+        const double spareMin = log.value(QStringLiteral("available_spare_threshold")).toDouble();
         for (auto it = log.constBegin(); it != log.constEnd(); ++it) {
             const QString k = it.key();
             double v = it.value().toDouble();
@@ -251,6 +292,12 @@ void SmartView::renderTable(const QJsonObject &o) {
                 fg = orange;
             } else if (k == QLatin1String("percentage_used") && v >= 90) {
                 fg = red;
+            } else if (k == QLatin1String("percentage_used") && v >= 70) {
+                fg = orange;
+            } else if (k == QLatin1String("available_spare") && spareMin > 0 && v < spareMin) {
+                fg = red;
+            } else if (k == QLatin1String("available_spare") && spareMin > 0 && v <= 2 * spareMin) {
+                fg = orange;
             }
             if (fg.isValid())
                 bg = tint(fg);

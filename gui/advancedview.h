@@ -9,7 +9,6 @@ extern "C" {
 #include "device.h"
 }
 
-class QCheckBox;
 class QComboBox;
 class QGroupBox;
 class QLabel;
@@ -39,6 +38,8 @@ private:
     void run(const QString &what, std::function<int(DC_Dev *, char **)> job);
     void clearDevice();
     void updateState();
+    void fillMethods();
+    const struct dc_erase_method *currentMethod() const;
 
     DC_Dev dev_{};
     bool haveDev_ = false, busy_ = false;
@@ -46,7 +47,7 @@ private:
     QSpinBox *apm_, *aam_;
     QComboBox *wcache_, *lookahead_;
     QLabel *apmCur_, *aamCur_, *wcacheCur_, *lookaheadCur_, *eraseState_, *elapsed_;
-    QCheckBox *enhanced_;
+    QComboBox *method_;
     QPushButton *eraseBtn_;
     QList<QPushButton *> applyBtns_;
     QProgressBar *busyBar_;

@@ -1,6 +1,5 @@
 #include <cstdlib>
 #include <cstring>
-#include <QCheckBox>
 #include <QComboBox>
 #include <QDateTime>
 #include <QGridLayout>
@@ -13,6 +12,7 @@
 #include <QPlainTextEdit>
 #include <QProgressBar>
 #include <QPushButton>
+#include <QSignalBlocker>
 #include <QSpinBox>
 #include <QThread>
 #include <QTimer>
@@ -23,6 +23,7 @@
 
 extern "C" {
 #include "ata_settings.h"
+#include "erase.h"
 #include "utils.h"
 }
 
@@ -88,16 +89,22 @@ AdvancedView::AdvancedView(QWidget *parent) : QWidget(parent) {
            tr("Drive-side read prefetch."), [this] { return lookahead_->currentIndex() == 0; });
     lay->addWidget(settingsBox_);
 
-    eraseBox_ = new QGroupBox(tr("Secure Erase (ATA SECURITY ERASE UNIT)"));
+    eraseBox_ = new QGroupBox(tr("Secure Erase / Sanitize (done by the drive firmware)"));
     auto *e = new QVBoxLayout(eraseBox_);
-    e->addWidget(hint(tr("The drive firmware overwrites ALL user data, usually including reallocated sectors; "
-                         "on SSDs it restores factory write performance. It cannot be stopped once started. "
-                         "A temporary password \"vwhdd\" is set and removed automatically.")));
+    e->addWidget(hint(tr("Destroys ALL user data, usually including reallocated and spare areas; on SSDs it also "
+                         "restores factory write performance. It cannot be stopped once started. ATA uses a temporary "
+                         "password \"vwhdd\" that is removed automatically; NVMe Sanitize wipes every namespace "
+                         "of the controller.")));
     eraseState_ = new QLabel;
     eraseState_->setWordWrap(true);
     e->addWidget(eraseState_);
     auto *eb = new QHBoxLayout;
-    enhanced_ = new QCheckBox(tr("Enhanced erase"));
+    method_ = new QComboBox;
+    method_->setMinimumWidth(300);
+    connect(method_, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this] {
+        if (!busy_)
+            updateState();
+    });
     eraseBtn_ = new QPushButton(tr("Secure Erase..."));
     eraseBtn_->setObjectName(QStringLiteral("danger"));
     connect(eraseBtn_, &QPushButton::clicked, this, &AdvancedView::secureErase);
@@ -106,7 +113,7 @@ AdvancedView::AdvancedView(QWidget *parent) : QWidget(parent) {
     busyBar_->setMaximumWidth(220);
     busyBar_->hide();
     elapsed_ = new QLabel;
-    eb->addWidget(enhanced_);
+    eb->addWidget(method_);
     eb->addWidget(eraseBtn_);
     eb->addWidget(busyBar_);
     eb->addWidget(elapsed_);
@@ -117,7 +124,7 @@ AdvancedView::AdvancedView(QWidget *parent) : QWidget(parent) {
     out_ = new QPlainTextEdit;
     out_->setReadOnly(true);
     out_->setFont(Theme::monoFont());
-    out_->setPlaceholderText(tr("hdparm output"));
+    out_->setPlaceholderText(tr("Tool output (hdparm / nvme / sg_sanitize)"));
     lay->addWidget(out_, 1);
 
     clock_ = new QTimer(this);
@@ -155,7 +162,26 @@ void AdvancedView::setDevice(const DC_Dev *dev) {
         haveDev_ = true;
     }
     out_->clear();
+    fillMethods();
     updateState();
+}
+
+void AdvancedView::fillMethods() {
+    const QSignalBlocker block(method_);
+    method_->clear();
+    const DC_EraseMethod *m;
+    int n = haveDev_ ? dc_dev_erase_methods(&dev_, &m) : 0;
+    for (int i = 0; i < n; i++)
+        method_->addItem(QString::fromUtf8(m[i].name));
+    for (int i = 0; i < n; i++)
+        method_->setItemData(i, QString::fromUtf8(m[i].help), Qt::ToolTipRole);
+}
+
+const DC_EraseMethod *AdvancedView::currentMethod() const {
+    const DC_EraseMethod *m;
+    int n = haveDev_ ? dc_dev_erase_methods(const_cast<DC_Dev *>(&dev_), &m) : 0;
+    int i = method_->currentIndex();
+    return i >= 0 && i < n ? &m[i] : nullptr;
 }
 
 void AdvancedView::setDemo() {
@@ -176,6 +202,7 @@ void AdvancedView::setDemo() {
     set(128, 0x21 | 0x08);
     set(89, 60);
     set(90, 62);
+    fillMethods();
     updateState();
     eraseState_->setText(tr("<span style='color:#ff9800'>Security is FROZEN by BIOS. Suspend and resume the PC "
                             "(or hot-replug the drive) and retry.</span><br>Estimated time: 120 min "
@@ -205,28 +232,24 @@ void AdvancedView::updateState() {
     const QLabel *cur[] = {apmCur_, aamCur_, wcacheCur_, lookaheadCur_};
     for (int i = 0; i < 4; i++)
         applyBtns_[i]->setEnabled(cur[i]->text() != tr("unsupported"));
-    if (!ata) {
-        eraseState_->setText(haveDev_ ? tr("ATA-only features: not available for this device (NVMe/SAS/USB "
-                                           "bridges without SAT).")
+    const DC_EraseMethod *m = currentMethod();
+    if (!m) {
+        eraseBox_->setEnabled(false);
+        eraseState_->setText(haveDev_ ? tr("Not available for this device (USB bridge without SAT, MMC, ...).")
                                       : tr("No device selected."));
-        enhanced_->setEnabled(false);
         eraseBtn_->setEnabled(false);
         return;
     }
+    eraseBox_->setEnabled(true);
     if (busy_)
         return;
-    const char *blocker = dc_dev_secure_erase_blocker(&dev_);
-    int n = dc_dev_secure_erase_minutes(&dev_, 0), en = dc_dev_secure_erase_minutes(&dev_, 1);
-    bool enhOk = word(dev_, 128) & 0x20;
-    QString est = tr("Estimated time: %1").arg(n ? tr("%1 min").arg(n) : tr("unknown"));
-    if (enhOk)
-        est += tr(" (enhanced %1)").arg(en ? tr("%1 min").arg(en) : tr("unknown"));
+    const char *blocker = dc_dev_erase_blocker(&dev_, m);
+    int min = dc_dev_erase_minutes(&dev_, m);
+    QString est = tr("Estimated time: %1").arg(min ? tr("%1 min").arg(min) : tr("unknown"));
     eraseState_->setText(blocker ? QStringLiteral("<span style='color:#ff9800'>%1</span><br>%2")
                                        .arg(QString::fromUtf8(blocker).toHtmlEscaped(), est)
                                  : tr("<span style='color:#4caf50'>Ready.</span> %1").arg(est));
-    enhanced_->setEnabled(!blocker && enhOk);
-    if (!enhOk)
-        enhanced_->setChecked(false);
+    method_->setEnabled(true);
     eraseBtn_->setEnabled(!blocker);
 }
 
@@ -237,25 +260,32 @@ void AdvancedView::apply(int setting, int value) {
 }
 
 void AdvancedView::secureErase() {
-    bool enh = enhanced_->isChecked();
+    const DC_EraseMethod *m = currentMethod();
+    if (!m)
+        return;
     QString name = QString::fromUtf8(dev_.dev_fs_name);
-    int min = dc_dev_secure_erase_minutes(&dev_, enh);
-    QString text = tr("<b style='color:#f44336'>ALL DATA on %1</b> (%2, S/N %3) will be permanently destroyed by "
-                      "the drive firmware.<br>It cannot be stopped once started. Estimated time: %4.<br>"
+    int min = dc_dev_erase_minutes(&dev_, m);
+    bool allNs = !strcmp(dev_.transport, "nvme") && strstr(m->id, "sanitize");
+    QString text = tr("<b>%6</b><br><b style='color:#f44336'>ALL DATA on %1</b> (%2, S/N %3) will be permanently "
+                      "destroyed by the drive firmware.%7<br>It cannot be stopped once started. Estimated time: %4.<br>"
                       "Do not power off or suspend the PC.<br><br>Type <b>ERASE %5</b> to continue:")
                        .arg(QString::fromUtf8(dev_.dev_path),
                             QString::fromUtf8(dev_.model_str ? dev_.model_str : "?").toHtmlEscaped(),
                             QString::fromUtf8(dev_.serial_no ? dev_.serial_no : "?").toHtmlEscaped(),
-                            min ? tr("%1 min").arg(min) : tr("unknown"), name);
+                            min ? tr("%1 min").arg(min) : tr("unknown"), name)
+                       .arg(QString::fromUtf8(m->name).toHtmlEscaped(),
+                            allNs ? tr("<br><b style='color:#f44336'>Sanitize also erases EVERY OTHER namespace of "
+                                       "this controller.</b>")
+                                  : QString());
     bool ok = false;
-    QString typed = QInputDialog::getText(this, tr("Secure Erase"), text, QLineEdit::Normal, QString(), &ok);
+    QString typed = QInputDialog::getText(this, QString::fromUtf8(m->name), text, QLineEdit::Normal, QString(), &ok);
     if (!ok)
         return;
     if (typed.trimmed() != QStringLiteral("ERASE ") + name) {
         QMessageBox::information(this, tr("Cancelled"), tr("Confirmation text did not match. Nothing was done."));
         return;
     }
-    run(tr("Secure Erase"), [enh](DC_Dev *d, char **out) { return dc_dev_secure_erase(d, enh, out); });
+    run(QString::fromUtf8(m->name), [m](DC_Dev *d, char **out) { return dc_dev_erase(d, m, out); });
 }
 
 void AdvancedView::run(const QString &what, std::function<int(DC_Dev *, char **)> job) {
@@ -263,7 +293,7 @@ void AdvancedView::run(const QString &what, std::function<int(DC_Dev *, char **)
     emit busyChanged(true);
     settingsBox_->setEnabled(false);
     eraseBtn_->setEnabled(false);
-    enhanced_->setEnabled(false);
+    method_->setEnabled(false);
     busyBar_->show();
     startMs_ = QDateTime::currentMSecsSinceEpoch();
     clock_->start(1000);
@@ -286,8 +316,8 @@ void AdvancedView::run(const QString &what, std::function<int(DC_Dev *, char **)
         updateState();
         if (ret)
             QMessageBox::warning(this, tr("%1 failed").arg(what), text);
-        else if (what == tr("Secure Erase"))
-            QMessageBox::information(this, what, tr("Secure Erase completed."));
+        else if (what != tr("Setting"))
+            QMessageBox::information(this, what, tr("%1 completed.").arg(what));
     });
     t->start();
 }

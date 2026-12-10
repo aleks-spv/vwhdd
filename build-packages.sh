@@ -2,23 +2,33 @@
 # Build vwhdd packages (deb, rpm, AppImage) inside Docker and copy them to ./dist.
 set -euo pipefail
 
-if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
-    echo "usage: $0 [deb|rpm|appimage|all]" >&2
+usage() {
+    echo "usage: $0 [deb|rpm|appimage|all] [--tui-only]" >&2
     echo "  deb       .deb packages       (DEB_BASE_IMAGE, default: linuxdeepin/deepin:25)" >&2
     echo "  rpm       .rpm packages       (RPM_BASE_IMAGE, default: fedora:latest)" >&2
     echo "  appimage  AppImage            (APPIMAGE_BASE_IMAGE, default: debian:12)" >&2
     echo "  all       every format above (default)" >&2
-    exit 0
-fi
+    echo "  --tui-only  console TUI/CLI only, built without Qt (for servers):" >&2
+    echo "              vwhdd .deb/.rpm without vwhdd-gui, vwhdd-tui-*.AppImage" >&2
+}
 
-format="${1:-all}"
-case "${format}" in
-    deb | rpm | appimage | all) ;;
-    *)
-        echo "error: unknown format '${format}' (expected deb, rpm, appimage or all)" >&2
-        exit 1
-        ;;
-esac
+format=all
+gui=ON
+for arg in "$@"; do
+    case "${arg}" in
+        -h | --help)
+            usage
+            exit 0
+            ;;
+        --tui-only) gui=OFF ;;
+        deb | rpm | appimage | all) format="${arg}" ;;
+        *)
+            echo "error: unknown argument '${arg}'" >&2
+            usage
+            exit 1
+            ;;
+    esac
+done
 
 if ! command -v docker >/dev/null 2>&1; then
     echo "error: docker is not installed or not in PATH; install Docker to build packages" >&2
@@ -33,6 +43,7 @@ build_image() {
     docker buildx build \
         -f "${dockerfile}" \
         --build-arg "BASE_IMAGE=${base_image}" \
+        --build-arg "VWHDD_GUI=${gui}" \
         --target out \
         --output type=local,dest=dist \
         .

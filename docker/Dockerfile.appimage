@@ -2,23 +2,25 @@
 ARG BASE_IMAGE=debian:12
 
 FROM ${BASE_IMAGE} AS build
+# ON:  vwhdd-<VERSION>-x86_64.AppImage     (GUI + TUI via --tui)
+# OFF: vwhdd-tui-<VERSION>-x86_64.AppImage (TUI only, no Qt: for servers)
+ARG VWHDD_GUI=ON
 ENV DEBIAN_FRONTEND=noninteractive
 # hadolint ignore=DL3008
-RUN apt-get update \
+RUN if [ "${VWHDD_GUI}" = ON ]; then set -- qt6-base-dev qt6-base-dev-tools libgl-dev; else set --; fi \
+    && apt-get update \
     && apt-get install -y --no-install-recommends \
         cmake \
         ninja-build \
         g++ \
         pkgconf \
         libncurses-dev \
-        qt6-base-dev \
-        qt6-base-dev-tools \
-        libgl-dev \
         file \
         wget \
         ca-certificates \
         patchelf \
         desktop-file-utils \
+        "$@" \
     && rm -rf /var/lib/apt/lists/*
 
 # AppImages cannot mount FUSE inside Docker; run them by extracting first.
@@ -34,30 +36,43 @@ RUN mkdir -p /opt/linuxdeploy \
 COPY . /src
 WORKDIR /src
 RUN cmake -S . -B build -G Ninja \
-        -DVWHDD_GUI=ON \
+        -DVWHDD_GUI="${VWHDD_GUI}" \
         -DCMAKE_INSTALL_PREFIX=/usr \
         -DCMAKE_BUILD_TYPE=Release \
     && cmake --build build \
     && DESTDIR=/src/AppDir cmake --install build \
-    && install -d AppDir/usr/bin \
+    && install -d AppDir/usr/bin AppDir/usr/share/applications \
     && cp AppDir/usr/sbin/vwhdd AppDir/usr/bin/vwhdd \
-    && sed 's|^Exec=.*|Exec=vwhdd-gui|' data/vwhdd-gui.desktop > AppDir/usr/share/applications/vwhdd-gui.desktop
+    && install -Dm644 data/vwhdd.svg AppDir/usr/share/icons/hicolor/scalable/apps/vwhdd.svg \
+    && if [ "${VWHDD_GUI}" = ON ]; then \
+        sed 's|^Exec=.*|Exec=vwhdd-gui|' data/vwhdd-gui.desktop > AppDir/usr/share/applications/vwhdd-gui.desktop; \
+    else \
+        printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=vwhdd' \
+            'Comment=Disk drive diagnostics (terminal UI)' 'Exec=vwhdd' 'Icon=vwhdd' 'Terminal=true' \
+            'Categories=System;' > AppDir/usr/share/applications/vwhdd.desktop; \
+    fi
 
 RUN version="$(cat VERSION)" \
+    && if [ "${VWHDD_GUI}" = ON ]; then \
+        name="vwhdd"; \
+        set -- --executable AppDir/usr/sbin/vwhdd-gui \
+            --desktop-file AppDir/usr/share/applications/vwhdd-gui.desktop --plugin qt; \
+    else \
+        name="vwhdd-tui"; \
+        set -- --desktop-file AppDir/usr/share/applications/vwhdd.desktop; \
+    fi \
     && VERSION="${version}" \
-        OUTPUT="vwhdd-${version}-x86_64.AppImage" \
+        OUTPUT="${name}-${version}-x86_64.AppImage" \
         QMAKE=/usr/lib/qt6/bin/qmake \
         linuxdeploy-x86_64.AppImage \
         --appdir AppDir \
-        --executable AppDir/usr/sbin/vwhdd-gui \
         --executable AppDir/usr/bin/vwhdd \
-        --desktop-file AppDir/usr/share/applications/vwhdd-gui.desktop \
         --icon-file AppDir/usr/share/icons/hicolor/scalable/apps/vwhdd.svg \
         --custom-apprun docker/appimage-AppRun.sh \
-        --plugin qt \
         --output appimage \
+        "$@" \
     && mkdir -p /out \
-    && mv vwhdd-*-x86_64.AppImage /out/
+    && mv ./*-x86_64.AppImage /out/
 
 FROM scratch AS out
 COPY --from=build /out/ /

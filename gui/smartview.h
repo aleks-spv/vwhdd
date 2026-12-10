@@ -14,6 +14,7 @@ class SmartView : public QWidget {
 public:
     explicit SmartView(QWidget *parent = nullptr);
     void setDevice(const QString &devPath);  // empty clears the view
+    void setDemo();  // canned ATA data for --demo screenshots
 
 private slots:
     void refresh();

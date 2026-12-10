@@ -12,6 +12,7 @@
 #include "selftest.h"
 #include "passport.h"
 #include "ata_settings.h"
+#include "erase.h"
 
 static void log_cb(void *priv, enum DC_LogLevel level, const char *fmt, va_list vl) {
     (void)priv;
@@ -241,28 +242,36 @@ static void drive_settings(DC_Dev *dev) {
 }
 
 static void secure_erase(DC_Dev *dev) {
-    const char *blocker = dc_dev_secure_erase_blocker(dev);
+    const DC_EraseMethod *methods;
+    int n = dc_dev_erase_methods(dev, &methods);
+    const char *items[8], *helps[8];
+    for (int i = 0; i < n && i < 8; i++) {
+        items[i] = methods[i].name;
+        helps[i] = methods[i].help;
+    }
+    int sel = ui_menu("Secure Erase / Sanitize", items, helps, n, 0);
+    if (sel < 0)
+        return;
+    const DC_EraseMethod *m = &methods[sel];
+    ui_banner("Checking the drive...");
+    const char *blocker = dc_dev_erase_blocker(dev, m);
     if (blocker) {
-        ui_message("Secure Erase unavailable", blocker, 1);
+        ui_message("Not available", blocker, 1);
         return;
     }
-    static const char *modes[] = { "Normal erase", "Enhanced erase" };
-    static const char *mhelps[] = {
-        "SECURITY ERASE UNIT: the drive overwrites all user data itself (including remapped sectors on most drives).",
-        "Enhanced mode: vendor-specific, usually also erases reallocated/spare areas; on SSDs often a crypto-erase.",
-    };
-    int enh = ui_menu("Secure Erase", modes, mhelps, 2, 0);
-    if (enh < 0)
-        return;
-    char prompt[768], typed[64] = "";
-    int min = dc_dev_secure_erase_minutes(dev, enh);
+    char prompt[1024], typed[64] = "", est[32] = "unknown";
+    int min = dc_dev_erase_minutes(dev, m);
+    if (min)
+        snprintf(est, sizeof(est), "%d min", min);
     snprintf(prompt, sizeof(prompt),
-            "ALL DATA on %s (%s, S/N %s) will be PERMANENTLY destroyed by the drive firmware. "
-            "This cannot be stopped once started. Estimated time: %s%d min. "
-            "Do not power off the PC.\n\nType ERASE %s to confirm:",
-            dev->dev_path, dev->model_str ? dev->model_str : "?", dev->serial_no ? dev->serial_no : "?",
-            min ? "" : "unknown, ", min, dev->dev_fs_name);
-    if (ui_input("Secure Erase", prompt, typed, sizeof(typed), 1))
+            "%s: ALL DATA on %s (%s, S/N %s) will be PERMANENTLY destroyed by the drive firmware.%s "
+            "This cannot be stopped once started. Estimated time: %s. Do not power off the PC.\n\n"
+            "Type ERASE %s to confirm:",
+            m->name, dev->dev_path, dev->model_str ? dev->model_str : "?", dev->serial_no ? dev->serial_no : "?",
+            strstr(m->id, "sanitize") && !strcmp(dev->transport, "nvme")
+                    ? " Sanitize also erases EVERY OTHER NAMESPACE of this controller." : "",
+            est, dev->dev_fs_name);
+    if (ui_input(m->name, prompt, typed, sizeof(typed), 1))
         return;
     char expect[64];
     snprintf(expect, sizeof(expect), "ERASE %s", dev->dev_fs_name);
@@ -270,11 +279,11 @@ static void secure_erase(DC_Dev *dev) {
         ui_message("Cancelled", "Confirmation text did not match. Nothing was done.", 0);
         return;
     }
-    char banner[128], *out;
-    snprintf(banner, sizeof(banner), "Secure Erase in progress (est. %d min). Do not power off.", min);
+    char banner[160], *out;
+    snprintf(banner, sizeof(banner), "%s in progress (est. %s). Do not power off.", m->name, est);
     ui_banner(banner);
-    int ret = dc_dev_secure_erase(dev, enh, &out);
-    show_result("Secure Erase completed", ret, out);
+    int ret = dc_dev_erase(dev, m, &out);
+    show_result("Erase completed", ret, out);
 }
 
 static void actions_menu(DC_Dev *dev) {
@@ -290,13 +299,17 @@ static void actions_menu(DC_Dev *dev) {
     items[n] = "SMART self-tests";
     helps[n] = "Run, watch and abort drive self-tests (short / extended / conveyance) and view the self-test log.";
     procs[n++] = NULL;
-    int ata = dev->ata_capable;
+    const DC_EraseMethod *em;
+    int ata = dev->ata_capable, erase = dc_dev_erase_methods(dev, &em) > 0;
     if (ata) {
         items[n] = "Drive settings";
         helps[n] = "APM / AAM levels, write cache and read look-ahead (via hdparm).";
         procs[n++] = NULL;
-        items[n] = "Secure Erase";
-        helps[n] = "ATA SECURITY ERASE UNIT: firmware wipes the whole drive. DESTROYS ALL DATA.";
+    }
+    if (erase) {
+        items[n] = "Secure Erase / Sanitize";
+        helps[n] = "Firmware wipes the whole drive: ATA Secure Erase, NVMe Format/Sanitize or SCSI Sanitize. "
+                "DESTROYS ALL DATA.";
         procs[n++] = NULL;
     }
     for (DC_Procedure *p = NULL; (p = dc_get_next_procedure(p)) && n < 32; ) {
@@ -321,7 +334,7 @@ static void actions_menu(DC_Dev *dev) {
         selftest_screen(dev);
     else if (ata && sel == 3)
         drive_settings(dev);
-    else if (ata && sel == 4)
+    else if (erase && sel == 3 + ata)
         secure_erase(dev);
     else
         run_procedure(dev, procs[sel]);
