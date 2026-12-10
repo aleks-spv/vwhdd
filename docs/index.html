@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>vwhdd — Victoria-style HDD / SSD / NVMe disk diagnostics for Linux</title>
+<title>vwhdd — HDD / SSD / NVMe disk diagnostics for Linux</title>
 <meta name="description" content="Free Victoria HDD alternative for Linux: surface scan with a latency block map, bad sector remap, SMART and self-tests, drive passport, Secure Erase and NVMe Sanitize. Qt6 GUI and ncurses TUI. deb, rpm, AppImage.">
 <meta name="keywords" content="Victoria HDD Linux, MHDD Linux, bad sectors, bad blocks, remap, HDD test, SSD test, NVMe, SMART, surface scan, secure erase, disk diagnostics, deepin">
 <link rel="canonical" href="https://aleks-spv.github.io/vwhdd/">
@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#1e1e2e">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="vwhdd">
-<meta property="og:title" content="vwhdd — Victoria-style disk diagnostics for Linux">
+<meta property="og:title" content="vwhdd — disk diagnostics for Linux">
 <meta property="og:description" content="Surface scan with a block map, bad sector remap, SMART, self-tests, Secure Erase. Qt6 GUI + ncurses TUI.">
 <meta property="og:url" content="https://aleks-spv.github.io/vwhdd/">
 <meta property="og:image" content="https://aleks-spv.github.io/vwhdd/screenshots/gui-surface.png">
@@ -25,7 +25,7 @@
   "name": "vwhdd",
   "applicationCategory": "UtilitiesApplication",
   "operatingSystem": "Linux",
-  "description": "Victoria-style HDD/SSD/NVMe/SAS diagnostic tool for Linux: surface scan with block map, bad sector remap, SMART and self-tests, Secure Erase. Qt6 GUI and ncurses TUI.",
+  "description": "HDD/SSD/NVMe/SAS diagnostic tool for Linux: surface scan with block map, bad sector remap, SMART and self-tests, Secure Erase. Qt6 GUI and ncurses TUI.",
   "url": "https://aleks-spv.github.io/vwhdd/",
   "downloadUrl": "https://github.com/aleks-spv/vwhdd/releases/latest",
   "codeRepository": "https://github.com/aleks-spv/vwhdd",
@@ -170,7 +170,7 @@ footer .wrap { display: flex; gap: 16px; justify-content: space-between; flex-wr
 <main>
 <section class="hero">
   <div class="wrap">
-    <h1><span class="en">Victoria-style disk diagnostics<br>for <b>Linux</b></span><span class="ru">Диагностика дисков в стиле Victoria<br>для <b>Linux</b></span></h1>
+    <h1><span class="en">Disk diagnostics<br>for <b>Linux</b></span><span class="ru">Диагностика дисков<br>для <b>Linux</b></span></h1>
     <p class="lead">
       <span class="en">Check HDD, SSD, NVMe and SAS drives: surface scan with a latency block map, bad sector remap, SMART, self-tests and Secure Erase. A Qt6 desktop app and a fast terminal UI for servers.</span>
       <span class="ru">Проверка HDD, SSD, NVMe и SAS: сканирование поверхности с картой блоков, ремап бэд-секторов, SMART, самотесты и Secure Erase. Графическое приложение на Qt6 и быстрый консольный интерфейс для серверов.</span>
@@ -186,8 +186,8 @@ footer .wrap { display: flex; gap: 16px; justify-content: space-between; flex-wr
 
 <section id="features">
   <div class="wrap">
-    <h2><span class="en">Everything you used Victoria for</span><span class="ru">Всё, ради чего запускали Victoria</span></h2>
-    <p class="sub"><span class="en">No Wine, no DOS boot disks. Pick a drive, run a test and watch every block light up.</span><span class="ru">Без Wine и загрузочных флешек с DOS. Выбрал диск, запустил тест, смотришь, как загорается каждый блок.</span></p>
+    <h2><span class="en">Everything you need to check a drive</span><span class="ru">Всё, что нужно для проверки диска</span></h2>
+    <p class="sub"><span class="en">If you know Victoria or MHDD, you will feel at home. No Wine, no DOS boot disks. Pick a drive, run a test and watch every block light up.</span><span class="ru">Кто работал с Victoria или MHDD, разберётся сразу. Без Wine и загрузочных флешек с DOS. Выбрал диск, запустил тест, смотришь, как загорается каждый блок.</span></p>
     <div class="grid">
       <div class="card"><h3><span class="ico">▦</span><span class="en">Surface scan</span><span class="ru">Скан поверхности</span></h3>
         <p class="en">Read test with a block map colored by access time, live speed graph, ETA and a bad block list. Forward, backward or butterfly, any LBA range.</p>
@@ -236,7 +236,7 @@ footer .wrap { display: flex; gap: 16px; justify-content: space-between; flex-wr
 
 <section id="remap" class="alt">
   <div class="wrap">
-    <h2><span class="en">Bad blocks: four modes, like Victoria</span><span class="ru">Бэд-блоки: четыре режима, как в Victoria</span></h2>
+    <h2><span class="en">Bad blocks: four modes</span><span class="ru">Бэд-блоки: четыре режима</span></h2>
     <p class="sub"><span class="en">Choose what the read test does when it hits a bad block.</span><span class="ru">Выбери, что делать тесту чтения, когда он встречает плохой блок.</span></p>
     <div class="modes">
       <div class="mode safe"><b>Ignore</b><p class="en">Read only. Nothing is written; bad blocks are shown on the map.</p><p class="ru">Только чтение. Ничего не пишется, бэды видны на карте.</p></div>

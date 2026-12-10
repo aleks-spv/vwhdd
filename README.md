@@ -4,7 +4,7 @@
 
 # vwhdd
 
-**Victoria-style HDD / SSD / NVMe / SAS diagnostics for Linux**
+**HDD / SSD / NVMe / SAS diagnostics for Linux**
 
 Surface scan with a latency block map, bad sector remap, SMART, self-tests, drive passport and Secure Erase.
 Two front ends: a Qt6 desktop app and a fast ncurses TUI for servers and rescue shells.
@@ -22,8 +22,8 @@ Two front ends: a Qt6 desktop app and a fast ncurses TUI for servers and rescue 
 
 ## Why vwhdd
 
-Victoria and MHDD are the classic tools for checking a disk surface, but they live on Windows and DOS.
-vwhdd brings the same workflow to Linux: pick a drive, run a read test, watch every block light up by
+Checking a disk surface usually means Windows or a DOS boot disk. If you know Victoria or MHDD, you will
+feel at home; vwhdd is a native Linux tool with its own take on the job: pick a drive, run a read test, watch every block light up by
 access time, and fix weak sectors right away. No Wine, no boot disks.
 
 ## Features
@@ -31,7 +31,7 @@ access time, and fix weak sectors right away. No Wine, no boot disks.
 | | |
 |---|---|
 | **Surface scan** | Read test with a block map colored by latency: <5 / <20 / <50 / <150 / <500 / ≥500 ms and errors. Live speed graph, progress, ETA, bad block list. |
-| **Remap** | *Read test* with the Victoria-style **Bad blocks** switch: Ignore (read only) / Remap / Erase / Refresh. Remap: unreadable physical sectors are rewritten so the drive reallocates them, then verified. Readable data is never touched in this mode. SAS drives with automatic reassignment off get SCSI REASSIGN BLOCKS. |
+| **Remap** | *Read test* with the **Bad blocks** switch: Ignore (read only) / Remap / Erase / Refresh. Remap: unreadable physical sectors are rewritten so the drive reallocates them, then verified. Readable data is never touched in this mode. SAS drives with automatic reassignment off get SCSI REASSIGN BLOCKS. |
 | **Erase / Refresh** | *Erase* zero-fills a failed 128 KiB block; *Refresh* reads every block and writes the same data back to revive weak sectors. |
 | **Scan order** | Forward, backward or butterfly; any start and end LBA. |
 | **Passport** | Model, firmware, WWN, LBA48 capacity, sector size, rpm, SATA speed, NCQ, SMART / AAM / APM / HPA / DCO / TRIM, security state. |

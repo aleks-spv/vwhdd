@@ -5,7 +5,7 @@
 #include "device.h"
 
 /**
- * Drive passport (Victoria-style IDENTIFY summary).
+ * Drive passport (IDENTIFY summary).
  * Returns malloc()ed text, one item per line:
  *   "#Section"        - section header
  *   "Key\tValue"      - item

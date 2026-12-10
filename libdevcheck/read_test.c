@@ -237,7 +237,7 @@ static int scsi_reassign(DC_Dev *dev, uint64_t lba, uint64_t n) {
     return code == 0;
 }
 
-// Victoria-style Remap/Erase of a block that failed to read.
+// Remap/Erase of a block that failed to read.
 static void fix_block(DC_ProcedureCtx *ctx, ReadPriv *priv, uint64_t sectors) {
     uint64_t lba = priv->current_lba, end = lba + sectors;
     int fixed = 0, failed = 0;
@@ -272,7 +272,7 @@ static void fix_block(DC_ProcedureCtx *ctx, ReadPriv *priv, uint64_t sectors) {
         dc_log(DC_LOG_WARNING, "LBA %"PRIu64": %d sector group(s) could not be remapped\n", lba, failed);
 }
 
-// Victoria "Refresh": rewrite a readable block with its own data so weak sectors get re-magnetized.
+// Refresh: rewrite a readable block with its own data so weak sectors get re-magnetized.
 static int refresh_block(ReadPriv *priv, size_t sectors) {
     ssize_t n = sectors * 512;
     off_t off = priv->current_lba * 512;
@@ -406,7 +406,7 @@ static DC_ProcedureOption remap_options[] = {
 DC_Procedure read_remap = {
     .name = "read_remap",
     .display_name = "Read test + bad block repair",
-    .help = "Victoria-style Remap. Reads the device like \"Read test\"; when a block fails, every physical sector of it is re-read and the unreadable ones are overwritten with zeros, which makes the drive reallocate them to spare area, then verified again. Data in unreadable sectors is lost (it was unreadable anyway); readable data is not touched in \"remap\" mode. \"erase\" mode zero-fills the whole failed block. Remapped blocks are listed as REMAPPED. Check SMART Reallocated/Pending counters afterwards.",
+    .help = "Reads the device like \"Read test\"; when a block fails, every physical sector of it is re-read and the unreadable ones are overwritten with zeros, which makes the drive reallocate them to spare area, then verified again. Data in unreadable sectors is lost (it was unreadable anyway); readable data is not touched in \"remap\" mode. \"erase\" mode zero-fills the whole failed block. Remapped blocks are listed as REMAPPED. Check SMART Reallocated/Pending counters afterwards.",
     .flags = DC_PROC_FLAG_INVASIVE,
     .suggest_default_value = SuggestDefaultValue,
     .open = Open,

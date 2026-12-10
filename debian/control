@@ -14,9 +14,9 @@ Package: vwhdd
 Architecture: linux-any
 Depends: ${shlibs:Depends}, ${misc:Depends}, smartmontools
 Recommends: hdparm, nvme-cli, sg3-utils
-Description: disk drive diagnostic and recovery tool (Victoria-style TUI)
+Description: disk drive diagnostic and recovery tool (TUI)
  vwhdd is a diagnostic and recovery tool for block devices (HDD, SSD,
- NVMe, SAS) with an ncurses interface in the style of Victoria/MHDD.
+ NVMe, SAS) with an ncurses interface: surface block map, bad sector repair, SMART.
  It provides surface read/verify tests with a latency map, zero-fill,
  device copy with bad-block read strategies, SMART display and HPA
  management.

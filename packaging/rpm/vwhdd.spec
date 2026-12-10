@@ -6,7 +6,7 @@
 Name:           vwhdd
 Version:        %{ver}
 Release:        1%{?dist}
-Summary:        Disk drive diagnostic and recovery tool (Victoria-style TUI and CLI)
+Summary:        Disk drive diagnostic and recovery tool (TUI and CLI)
 License:        GPL-3.0-only
 Source0:        %{name}-%{version}.tar.gz
 
@@ -27,7 +27,7 @@ Recommends:     sg3_utils
 
 %description
 vwhdd is a diagnostic and recovery tool for block devices (HDD, SSD,
-NVMe, SAS) with an ncurses interface in the style of Victoria/MHDD.
+NVMe, SAS) with an ncurses interface: surface block map, bad sector repair, SMART.
 It provides surface read/verify tests with a latency map, zero-fill,
 device copy with bad-block read strategies, SMART display and HPA
 management.

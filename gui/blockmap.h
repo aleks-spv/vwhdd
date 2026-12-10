@@ -5,7 +5,7 @@
 
 #include "scanrunner.h"
 
-// Victoria-style grid: each drawn cell aggregates a range of stats cells, worst class wins.
+// Block grid: each drawn cell aggregates a range of stats cells, worst class wins.
 class BlockMap : public QWidget {
     Q_OBJECT
 public:

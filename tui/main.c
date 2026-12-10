@@ -299,7 +299,7 @@ static void secure_erase(DC_Dev *dev) {
     show_result("Erase completed", ret, out);
 }
 
-// Victoria-style bad block mode: Ignore = plain read_test, others = read_remap with preset action
+// Bad block mode: Ignore = plain read_test, others = read_remap with preset action
 static void read_test_menu(DC_Dev *dev, DC_Procedure *read_test) {
     static const char *items[] = { "Ignore", "Remap", "Erase", "Refresh" };
     static const char *actions[] = { NULL, "remap", "erase", "refresh" };

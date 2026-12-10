@@ -6,7 +6,7 @@
 #include <time.h>
 #include "procedure.h"
 
-// Victoria-style block classes: latency buckets, then error.
+// Block classes: latency buckets, then error.
 typedef enum {
     DC_ScanClass_e5ms = 0,   // < 5 ms
     DC_ScanClass_e20ms,      // < 20 ms

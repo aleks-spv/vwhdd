@@ -3,7 +3,7 @@
 
 #include "procedure.h"
 
-// Runs the opened procedure in a worker thread and shows the Victoria-style
+// Runs the opened procedure in a worker thread and shows the
 // surface map until it finishes or the user stops it. Caller closes ctx.
 int scan_view_run(DC_ProcedureCtx *ctx, const char *title);
 
