@@ -37,7 +37,9 @@ This package also contains the command-line front end vwhdd-cli.
 %if %{with gui}
 %package gui
 Summary:        Qt6 graphical frontend for vwhdd
-Requires:       %{name} = %{version}-%{release}
+# self-contained: also ships the TUI/CLI, so it replaces the plain vwhdd package
+Provides:       %{name} = %{version}-%{release}
+Conflicts:      %{name}
 Requires:       polkit
 Requires:       smartmontools
 Recommends:     hdparm
@@ -69,6 +71,9 @@ built with Qt6. Privileged device access is authorized through polkit.
 
 %if %{with gui}
 %files gui
+%license COPYING LICENSE
+%{_sbindir}/vwhdd
+%{_sbindir}/vwhdd-cli
 %{_sbindir}/vwhdd-gui
 %{_datadir}/applications/vwhdd-gui.desktop
 %{_datadir}/polkit-1/actions/io.github.vwhdd.gui.policy

@@ -63,12 +63,14 @@ access time, and fix weak sectors right away. No Wine, no boot disks.
 Download a package from the Releases page, or build one yourself (see below).
 
 ```sh
-sudo apt install ./vwhdd_*.deb ./vwhdd-gui_*.deb   # Debian, Ubuntu, deepin
-sudo dnf install ./vwhdd-*.rpm                      # Fedora, RHEL-like
-chmod +x vwhdd-*-x86_64.AppImage                    # any distro
+sudo apt install ./vwhdd-gui_*.deb      # Debian, Ubuntu, deepin: GUI + TUI + CLI
+sudo dnf install ./vwhdd-gui-*.rpm      # Fedora, RHEL-like: GUI + TUI + CLI
+chmod +x vwhdd-*-x86_64.AppImage        # any distro
 ```
 
-**Headless server?** Install only the `vwhdd` package (TUI + CLI). It depends on ncurses and smartmontools,
+Install **one** package: `vwhdd-gui` already contains the TUI and CLI and replaces `vwhdd`.
+
+**Headless server?** Install the `vwhdd` package instead (TUI + CLI). It depends on ncurses and smartmontools,
 nothing graphical. Or grab the small `vwhdd-tui-*-x86_64.AppImage`, which has no Qt inside.
 
 Runtime tools: `smartmontools` (required); recommended `hdparm` (ATA settings and Secure Erase),
@@ -96,8 +98,8 @@ Needs Docker with buildx. Output goes to `dist/`. Base images can be overridden 
 `DEB_BASE_IMAGE` (default `linuxdeepin/deepin:25`), `RPM_BASE_IMAGE` (default `fedora:latest`)
 and `APPIMAGE_BASE_IMAGE` (default `debian:12`; the GUI needs Qt ≥ 6.4).
 
-- `deb`: `vwhdd` and `vwhdd-gui` (`docker/Dockerfile`)
-- `rpm`: `vwhdd` and `vwhdd-gui` from `packaging/rpm/vwhdd.spec` (`docker/Dockerfile.rpm`)
+- `deb`: `vwhdd` (TUI + CLI) and `vwhdd-gui` (GUI + TUI + CLI) (`docker/Dockerfile`)
+- `rpm`: `vwhdd` and `vwhdd-gui`, same split, from `packaging/rpm/vwhdd.spec` (`docker/Dockerfile.rpm`)
 - `appimage`: one `vwhdd-<VERSION>-x86_64.AppImage` with GUI and TUI (`docker/Dockerfile.appimage`)
 
 ### Versions and upgrades
@@ -115,8 +117,8 @@ The same string goes into the packages, `vwhdd --version`, the TUI header and th
 Every commit raises it automatically, so installing a newer package upgrades the old one:
 
 ```sh
-sudo apt install ./dist/vwhdd_*.deb ./dist/vwhdd-gui_*.deb   # deb: upgrades in place
-sudo dnf install ./dist/vwhdd-*.rpm                          # rpm: same
+sudo apt install ./dist/vwhdd-gui_*.deb   # deb: upgrades in place (or ./dist/vwhdd_*.deb for TUI only)
+sudo dnf install ./dist/vwhdd-gui-*.rpm   # rpm: same
 ```
 
 `dist/` keeps only the latest build of each format.

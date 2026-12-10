@@ -26,7 +26,10 @@ Description: disk drive diagnostic and recovery tool (Victoria-style TUI)
 Package: vwhdd-gui
 Build-Profiles: <!nogui>
 Architecture: linux-any
-Depends: ${shlibs:Depends}, ${misc:Depends}, vwhdd (= ${binary:Version}), smartmontools, pkexec | policykit-1
+Depends: ${shlibs:Depends}, ${misc:Depends}, smartmontools, pkexec | policykit-1
+Provides: vwhdd (= ${binary:Version})
+Conflicts: vwhdd
+Replaces: vwhdd
 Recommends: hdparm, nvme-cli, sg3-utils
 Description: Qt6 graphical frontend for vwhdd
  Graphical front end for the vwhdd disk diagnostic and recovery tool,

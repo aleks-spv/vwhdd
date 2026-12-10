@@ -1,3 +1,5 @@
+usr/sbin/vwhdd
+usr/sbin/vwhdd-cli
 usr/sbin/vwhdd-gui
 usr/share/applications/vwhdd-gui.desktop
 usr/share/polkit-1/actions/io.github.vwhdd.gui.policy
