@@ -5,6 +5,7 @@
 
 #include "scanrunner.h"
 
+class QButtonGroup;
 class QComboBox;
 class QLabel;
 class QPlainTextEdit;
@@ -42,7 +43,7 @@ private slots:
 private:
     DC_Dev *currentDev() const;
     DC_Procedure *currentProc() const;
-    bool askOptions(DC_Dev *dev, DC_Procedure *proc);
+    bool askOptions(DC_Dev *dev, DC_Procedure *proc, const char *action);
     bool confirmInvasive(DC_Dev *dev, DC_Procedure *proc);
     void freeSettings();
     void showSnapshot(const ScanSnapshot &s, double progress);
@@ -61,6 +62,8 @@ private:
 
     QTableWidget *devTable_;
     QComboBox *procCombo_;
+    QWidget *modeBox_;          // Read test bad block mode, shown only for read_test
+    QButtonGroup *modeGroup_;   // id 0 Ignore, 1 Remap, 2 Erase, 3 Refresh
     QPushButton *startBtn_, *stopBtn_, *refreshBtn_, *reportBtn_;
     QTabWidget *tabs_;
     BlockMap *map_;

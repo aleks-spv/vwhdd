@@ -405,7 +405,7 @@ static DC_ProcedureOption remap_options[] = {
 
 DC_Procedure read_remap = {
     .name = "read_remap",
-    .display_name = "Read test + Remap / Erase / Refresh",
+    .display_name = "Read test + bad block repair",
     .help = "Victoria-style Remap. Reads the device like \"Read test\"; when a block fails, every physical sector of it is re-read and the unreadable ones are overwritten with zeros, which makes the drive reallocate them to spare area, then verified again. Data in unreadable sectors is lost (it was unreadable anyway); readable data is not touched in \"remap\" mode. \"erase\" mode zero-fills the whole failed block. Remapped blocks are listed as REMAPPED. Check SMART Reallocated/Pending counters afterwards.",
     .flags = DC_PROC_FLAG_INVASIVE,
     .suggest_default_value = SuggestDefaultValue,

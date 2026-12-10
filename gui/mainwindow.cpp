@@ -1,4 +1,5 @@
 #include <QApplication>
+#include <QButtonGroup>
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QDateTime>
@@ -17,6 +18,7 @@
 #include <QPlainTextEdit>
 #include <QProgressBar>
 #include <QPushButton>
+#include <QRadioButton>
 #include <QRegularExpressionValidator>
 #include <QSplitter>
 #include <QStatusBar>
@@ -139,9 +141,32 @@ MainWindow::MainWindow(bool demo, QWidget *parent)
     procCombo_ = new QComboBox;
     procCombo_->setMinimumWidth(280);
     for (DC_Procedure *p = dc_get_next_procedure(nullptr); p; p = dc_get_next_procedure(p)) {
-        if (!p->perform)  // report-only procedures (SMART) live in their own tab
+        // report-only procedures (SMART) live in their own tab; read_remap = Read test bad block mode
+        if (!p->perform || !strcmp(p->name, "read_remap"))
             continue;
         procCombo_->addItem(QString::fromUtf8(p->display_name), QVariant::fromValue<void *>(p));
+    }
+    modeBox_ = new QWidget;
+    auto *modeLay = new QHBoxLayout(modeBox_);
+    modeLay->setContentsMargins(8, 0, 8, 0);
+    modeLay->addWidget(new QLabel(tr("Bad blocks:")));
+    modeGroup_ = new QButtonGroup(this);
+    const struct { const char *name, *help; } modes[] = {
+        {QT_TR_NOOP("Ignore"), QT_TR_NOOP("Read only. Nothing is written to the disk.")},
+        {QT_TR_NOOP("Remap"), QT_TR_NOOP("Unreadable sectors are overwritten with zeros so the drive replaces them "
+                                         "with spare sectors. Their content is lost (it was unreadable anyway); "
+                                         "all readable data stays untouched.")},
+        {QT_TR_NOOP("Erase"), QT_TR_NOOP("When a block fails, the whole 128 KiB block is zero-filled, including "
+                                         "its readable sectors. Use when Remap cannot fix a block.")},
+        {QT_TR_NOOP("Refresh"), QT_TR_NOOP("Every block is read and written back with its own data, which restores "
+                                           "weak sectors. Data is kept; slow; do not interrupt by power loss.")},
+    };
+    for (int i = 0; i < 4; i++) {
+        auto *rb = new QRadioButton(tr(modes[i].name));
+        rb->setToolTip(tr(modes[i].help));
+        rb->setChecked(i == 0);
+        modeGroup_->addButton(rb, i);
+        modeLay->addWidget(rb);
     }
     startBtn_ = new QPushButton(tr("Start"));
     startBtn_->setObjectName(QStringLiteral("primary"));
@@ -150,6 +175,7 @@ MainWindow::MainWindow(bool demo, QWidget *parent)
     reportBtn_ = new QPushButton(tr("Save report..."));
     bar->addWidget(new QLabel(tr("Test:")));
     bar->addWidget(procCombo_);
+    bar->addWidget(modeBox_);
     bar->addWidget(startBtn_);
     bar->addWidget(stopBtn_);
     bar->addStretch(1);
@@ -267,6 +293,7 @@ MainWindow::MainWindow(bool demo, QWidget *parent)
     connect(procCombo_, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this] {
         DC_Procedure *p = currentProc();
         procCombo_->setToolTip(p ? QString::fromUtf8(p->help).simplified() : QString());
+        modeBox_->setVisible(p && !strcmp(p->name, "read_test"));
     });
     connect(runner_, &ScanRunner::finished, this, &MainWindow::onFinished);
     connect(advanced_, &AdvancedView::busyChanged, this, [this] { setRunning(runner_->running()); });
@@ -379,6 +406,7 @@ void MainWindow::setRunning(bool on) {
     startBtn_->setEnabled(!on && currentDev() && currentProc());
     devTable_->setEnabled(!on);
     procCombo_->setEnabled(!on);
+    modeBox_->setEnabled(!on);
     refreshBtn_->setEnabled(!on && !demo_);
 }
 
@@ -398,7 +426,8 @@ bool MainWindow::confirmInvasive(DC_Dev *dev, DC_Procedure *proc) {
     return ok && typed.trimmed() == name;
 }
 
-bool MainWindow::askOptions(DC_Dev *dev, DC_Procedure *proc) {
+// action != nullptr: preset value of the "action" option (chosen by the Bad blocks radio), not shown
+bool MainWindow::askOptions(DC_Dev *dev, DC_Procedure *proc, const char *action) {
     settingsN_ = proc->options_num;
     settings_ = static_cast<DC_OptionSetting *>(calloc(settingsN_ + 1, sizeof(*settings_)));
     if (!settings_)
@@ -408,6 +437,10 @@ bool MainWindow::askOptions(DC_Dev *dev, DC_Procedure *proc) {
         if (proc->suggest_default_value(dev, &settings_[i])) {
             QMessageBox::critical(this, tr("Error"), tr("No default value for option %1").arg(settings_[i].name));
             return false;
+        }
+        if (action && !strcmp(settings_[i].name, "action")) {
+            free(settings_[i].value);
+            settings_[i].value = strdup(action);
         }
     }
     if (!settingsN_)
@@ -419,6 +452,10 @@ bool MainWindow::askOptions(DC_Dev *dev, DC_Procedure *proc) {
     QVector<QWidget *> editors;
     for (int i = 0; i < settingsN_; i++) {
         const DC_ProcedureOption &o = proc->options[i];
+        if (action && !strcmp(o.name, "action")) {
+            editors.append(nullptr);
+            continue;
+        }
         QString val = QString::fromUtf8(settings_[i].value);
         QWidget *w;
         if (o.choices) {
@@ -456,6 +493,8 @@ bool MainWindow::askOptions(DC_Dev *dev, DC_Procedure *proc) {
     if (dlg.exec() != QDialog::Accepted)
         return false;
     for (int i = 0; i < settingsN_; i++) {
+        if (!editors[i])
+            continue;
         QString v = proc->options[i].choices ? static_cast<QComboBox *>(editors[i])->currentText()
                                              : static_cast<QLineEdit *>(editors[i])->text().trimmed();
         if (v.isEmpty()) {
@@ -483,13 +522,21 @@ void MainWindow::startProcedure() {
     DC_Procedure *proc = currentProc();
     if (!dev || !proc || runner_->running())
         return;
+    static const char *const actions[] = {nullptr, "remap", "erase", "refresh"};
+    const char *action = nullptr;
+    if (!strcmp(proc->name, "read_test") && modeGroup_->checkedId() > 0) {
+        action = actions[modeGroup_->checkedId()];
+        proc = dc_find_procedure(const_cast<char *>("read_remap"));
+        if (!proc)
+            return;
+    }
     if ((proc->flags & DC_PROC_FLAG_INVASIVE) && !confirmInvasive(dev, proc))
         return;
-    if (!askOptions(dev, proc)) {
+    if (!askOptions(dev, proc, action)) {
         freeSettings();
         return;
     }
-    runTitle_ = QString::fromUtf8(proc->display_name);
+    runTitle_ = action ? tr("Read test + %1").arg(modeGroup_->checkedButton()->text()) : QString::fromUtf8(proc->display_name);
     appendLog(DC_LOG_INFO, tr("Starting '%1' on %2").arg(runTitle_, dev->dev_path));
     tabs_->setCurrentIndex(0);
     state_->setText(tr("STARTING"));

@@ -1,3 +1,4 @@
+#include <ctype.h>
 #include <curses.h>
 #include <locale.h>
 #include <stdio.h>
@@ -164,7 +165,8 @@ static int ask_option(DC_Procedure *proc, DC_ProcedureOption *opt, DC_OptionSett
     return 0;
 }
 
-static void run_procedure(DC_Dev *dev, DC_Procedure *proc) {
+// action != NULL: preset value of the "action" option (Read test bad block mode), not asked again
+static void run_procedure(DC_Dev *dev, DC_Procedure *proc, const char *action) {
     DC_OptionSetting *set = calloc(proc->options_num + 1, sizeof(*set));
     DC_ProcedureCtx *ctx;
     int r = 0, i;
@@ -178,6 +180,11 @@ static void run_procedure(DC_Dev *dev, DC_Procedure *proc) {
             ui_message("Error", "No default value for option", 1);
             goto out;
         }
+        if (action && !strcmp(set[i].name, "action")) {
+            free(set[i].value);
+            set[i].value = strdup(action);
+            continue;
+        }
         if ((r = ask_option(proc, &proc->options[i], &set[i])))
             goto out;
     }
@@ -190,8 +197,14 @@ static void run_procedure(DC_Dev *dev, DC_Procedure *proc) {
         ui_message("Error", "Procedure failed to start.", 1);
         goto out;
     }
-    if (proc->perform)
-        scan_view_run(ctx, proc->display_name);
+    if (proc->perform) {
+        char title[96];
+        if (action)
+            snprintf(title, sizeof(title), "Read test + %c%s", toupper((unsigned char)action[0]), action + 1);
+        else
+            snprintf(title, sizeof(title), "%s", proc->display_name);
+        scan_view_run(ctx, title);
+    }
     dc_procedure_close(ctx);
     ui_log_flush();
 out:
@@ -286,6 +299,27 @@ static void secure_erase(DC_Dev *dev) {
     show_result("Erase completed", ret, out);
 }
 
+// Victoria-style bad block mode: Ignore = plain read_test, others = read_remap with preset action
+static void read_test_menu(DC_Dev *dev, DC_Procedure *read_test) {
+    static const char *items[] = { "Ignore", "Remap", "Erase", "Refresh" };
+    static const char *actions[] = { NULL, "remap", "erase", "refresh" };
+    static const char *helps[] = {
+        "Read only. Nothing is written to the disk; bad blocks are just shown on the map and in the list.",
+        "Unreadable sectors are overwritten with zeros so the drive replaces them with spare sectors. "
+        "Their content is lost (it was unreadable anyway); all readable data stays untouched.",
+        "When a block fails, the whole 128 KiB block is zero-filled, including its readable sectors. "
+        "Use when Remap cannot fix a block.",
+        "Every block is read and written back with its own data, which restores weak sectors. "
+        "Data is kept, but it is slow and must not be interrupted by a power loss.",
+    };
+    int sel = ui_menu("Read test: bad blocks", items, helps, 4, 0);
+    if (sel < 0)
+        return;
+    DC_Procedure *proc = sel ? dc_find_procedure("read_remap") : read_test;
+    if (proc)
+        run_procedure(dev, proc, actions[sel]);
+}
+
 static void actions_menu(DC_Dev *dev) {
     const char *items[32], *helps[32];
     DC_Procedure *procs[32];
@@ -313,8 +347,8 @@ static void actions_menu(DC_Dev *dev) {
         procs[n++] = NULL;
     }
     for (DC_Procedure *p = NULL; (p = dc_get_next_procedure(p)) && n < 32; ) {
-        if (!strcmp(p->name, "smart_show"))
-            continue;  // superseded by the SMART report pager
+        if (!strcmp(p->name, "smart_show") || !strcmp(p->name, "read_remap"))
+            continue;  // SMART pager replaces smart_show; read_remap = Read test bad block mode
         if (!dev->ata_capable && (p->flags & DC_PROC_FLAG_REQUIRES_ATA))
             continue;
         items[n] = p->display_name;
@@ -336,8 +370,10 @@ static void actions_menu(DC_Dev *dev) {
         drive_settings(dev);
     else if (erase && sel == 3 + ata)
         secure_erase(dev);
+    else if (!strcmp(procs[sel]->name, "read_test"))
+        read_test_menu(dev, procs[sel]);
     else
-        run_procedure(dev, procs[sel]);
+        run_procedure(dev, procs[sel], NULL);
 }
 
 int main(int argc, char **argv) {
