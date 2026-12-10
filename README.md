@@ -13,6 +13,7 @@ Two front ends: a Qt6 desktop app and a fast ncurses TUI for servers and rescue 
 ![Platform: Linux](https://img.shields.io/badge/platform-Linux-informational.svg)
 ![Qt6](https://img.shields.io/badge/GUI-Qt6-41cd52.svg)
 ![ncurses](https://img.shields.io/badge/TUI-ncurses-lightgrey.svg)
+[![Website](https://img.shields.io/badge/website-aleks--spv.github.io%2Fvwhdd-7aa2f7.svg)](https://aleks-spv.github.io/vwhdd/)
 ![Packages](https://img.shields.io/badge/packages-deb%20%7C%20rpm%20%7C%20AppImage-orange.svg)
 
 <img src="docs/screenshots/gui-surface.png" alt="vwhdd GUI: surface scan with block map, speed graph and bad block list" width="900">
@@ -60,7 +61,7 @@ access time, and fix weak sectors right away. No Wine, no boot disks.
 
 ## Install
 
-Download a package from the Releases page, or build one yourself (see below).
+Download a package from the [Releases page](https://github.com/aleks-spv/vwhdd/releases/latest), or build one yourself (see below).
 
 ```sh
 sudo apt install ./vwhdd-gui_*.deb      # Debian, Ubuntu, deepin: GUI + TUI + CLI

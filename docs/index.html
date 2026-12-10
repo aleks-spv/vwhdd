@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en" data-l="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>vwhdd — Victoria-style HDD / SSD / NVMe disk diagnostics for Linux</title>
+<meta name="description" content="Free Victoria HDD alternative for Linux: surface scan with a latency block map, bad sector remap, SMART and self-tests, drive passport, Secure Erase and NVMe Sanitize. Qt6 GUI and ncurses TUI. deb, rpm, AppImage.">
+<meta name="keywords" content="Victoria HDD Linux, MHDD Linux, bad sectors, bad blocks, remap, HDD test, SSD test, NVMe, SMART, surface scan, secure erase, disk diagnostics, deepin">
+<link rel="canonical" href="https://aleks-spv.github.io/vwhdd/">
+<link rel="icon" href="vwhdd.svg" type="image/svg+xml">
+<meta name="theme-color" content="#1e1e2e">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="vwhdd">
+<meta property="og:title" content="vwhdd — Victoria-style disk diagnostics for Linux">
+<meta property="og:description" content="Surface scan with a block map, bad sector remap, SMART, self-tests, Secure Erase. Qt6 GUI + ncurses TUI.">
+<meta property="og:url" content="https://aleks-spv.github.io/vwhdd/">
+<meta property="og:image" content="https://aleks-spv.github.io/vwhdd/screenshots/gui-surface.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="800">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "vwhdd",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Linux",
+  "description": "Victoria-style HDD/SSD/NVMe/SAS diagnostic tool for Linux: surface scan with block map, bad sector remap, SMART and self-tests, Secure Erase. Qt6 GUI and ncurses TUI.",
+  "url": "https://aleks-spv.github.io/vwhdd/",
+  "downloadUrl": "https://github.com/aleks-spv/vwhdd/releases/latest",
+  "codeRepository": "https://github.com/aleks-spv/vwhdd",
+  "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+  "screenshot": "https://aleks-spv.github.io/vwhdd/screenshots/gui-surface.png",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
+<style>
+:root {
+  --bg: #1e1e2e; --panel: #252836; --panel2: #2b2f3a; --line: #343849;
+  --text: #e0e0e0; --muted: #9aa0ad; --accent: #7aa2f7; --ok: #4caf50; --warn: #ff9800; --bad: #f44336; --err: #2196f3;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code, pre { font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+html[data-l=en] .ru, html[data-l=ru] .en { display: none !important; }
+
+header.top { position: sticky; top: 0; z-index: 10; background: rgba(30,30,46,.88); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+header.top .wrap { display: flex; align-items: center; gap: 20px; height: 60px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; color: var(--text); }
+.brand img { width: 30px; height: 30px; }
+nav { display: flex; gap: 18px; margin-left: auto; font-size: 15px; }
+nav a { color: var(--muted); }
+nav a:hover { color: var(--text); text-decoration: none; }
+.lang { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.lang button { background: none; border: 0; color: var(--muted); padding: 5px 10px; cursor: pointer; font: inherit; font-size: 13px; }
+html[data-l=en] .lang [data-set=en], html[data-l=ru] .lang [data-set=ru] { background: var(--accent); color: #11131c; }
+
+.hero { padding: 72px 0 40px; text-align: center; background: radial-gradient(ellipse at top, rgba(122,162,247,.16), transparent 60%); }
+.hero h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.15; margin: 0 0 16px; letter-spacing: -.5px; }
+.hero h1 b { color: var(--accent); }
+.hero p.lead { font-size: 19px; color: var(--muted); max-width: 760px; margin: 0 auto 30px; }
+.btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 10px; font-weight: 600; border: 1px solid var(--line); color: var(--text); background: var(--panel); }
+.btn.primary { background: var(--accent); color: #11131c; border-color: var(--accent); }
+.btn:hover { text-decoration: none; filter: brightness(1.08); }
+.shot { margin: 48px auto 0; max-width: 1040px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+.shot img { display: block; width: 100%; height: auto; }
+.badges { margin-top: 22px; color: var(--muted); font-size: 14px; display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
+
+section { padding: 72px 0; }
+section.alt { background: #1a1a28; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+h2 { font-size: 32px; margin: 0 0 12px; text-align: center; }
+p.sub { text-align: center; color: var(--muted); max-width: 720px; margin: 0 auto 44px; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 22px; }
+.card h3 { margin: 0 0 8px; font-size: 18px; display: flex; gap: 10px; align-items: center; }
+.card p { margin: 0; color: var(--muted); font-size: 15px; }
+.ico { width: 30px; height: 30px; border-radius: 8px; display: inline-grid; place-items: center; background: rgba(122,162,247,.15); color: var(--accent); font-size: 16px; flex: none; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 10px 22px; justify-content: center; margin-top: 30px; font-size: 14px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend i { width: 16px; height: 16px; border-radius: 4px; display: inline-block; }
+
+.modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+.mode { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+.mode b { display: block; font-size: 17px; margin-bottom: 6px; }
+.mode p { margin: 0; font-size: 14px; color: var(--muted); }
+.mode.safe { border-top: 3px solid var(--ok); } .mode.fix { border-top: 3px solid var(--accent); }
+.mode.risk { border-top: 3px solid var(--warn); } .mode.slow { border-top: 3px solid #c0c5ce; }
+
+.gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 22px; }
+.gallery figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.gallery img { display: block; width: 100%; height: auto; }
+.gallery figcaption { padding: 12px 16px; font-size: 14px; color: var(--muted); }
+.gallery figcaption b { color: var(--text); }
+
+.tabs { max-width: 820px; margin: 0 auto; }
+.tabbar { display: flex; gap: 6px; flex-wrap: wrap; }
+.tabbar button { background: var(--panel); border: 1px solid var(--line); border-bottom: 0; color: var(--muted); padding: 9px 16px; border-radius: 10px 10px 0 0; cursor: pointer; font: inherit; font-size: 14px; }
+.tabbar button.on { background: var(--panel2); color: var(--text); }
+pre { margin: 0; background: var(--panel2); border: 1px solid var(--line); border-radius: 0 10px 10px 10px; padding: 18px 20px; overflow-x: auto; font-size: 14px; line-height: 1.7; }
+pre .c { color: #6c7386; }
+.pane { display: none; } .pane.on { display: block; }
+.note { max-width: 820px; margin: 18px auto 0; color: var(--muted); font-size: 14px; }
+
+.warn { max-width: 820px; margin: 0 auto; background: rgba(255,152,0,.08); border: 1px solid rgba(255,152,0,.4); border-radius: 12px; padding: 20px 24px; }
+.warn b { color: var(--warn); }
+
+footer { padding: 36px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+footer .wrap { display: flex; gap: 16px; justify-content: space-between; flex-wrap: wrap; }
+
+.legend i.c0 { background: #2b2f3a; border: 1px solid #444; }
+.legend i.c1 { background: #5c6370; }
+.legend i.c2 { background: #8a919c; }
+.legend i.c3 { background: #c0c5ce; }
+.legend i.c4 { background: #4caf50; }
+.legend i.c5 { background: #ff9800; }
+.legend i.c6 { background: #f44336; }
+.legend i.c7 { background: #2196f3; }
+.shot.tui { margin-top: 28px; }
+.note.center { text-align: center; }
+.warn p { margin: 0; }
+
+
+.hero h1 b { background: linear-gradient(90deg, #7aa2f7, #4caf50 55%, #ff9800); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.shot { box-shadow: 0 30px 80px rgba(0,0,0,.5), 0 0 0 1px rgba(122,162,247,.12), 0 0 120px rgba(122,162,247,.18); }
+.btn.primary { box-shadow: 0 8px 30px rgba(122,162,247,.35); }
+.card, .mode, .gallery figure { transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
+.card:hover, .mode:hover, .gallery figure:hover { transform: translateY(-3px); border-color: rgba(122,162,247,.55); box-shadow: 0 14px 40px rgba(0,0,0,.35); }
+.ico { background: linear-gradient(135deg, rgba(122,162,247,.28), rgba(76,175,80,.18)); }
+.live { max-width: 980px; margin: 40px auto 0; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+.live-head { display: flex; justify-content: space-between; font: 13px ui-monospace, monospace; color: var(--muted); margin-bottom: 12px; }
+.live-head b { color: var(--ok); font-weight: 600; }
+.cells { display: grid; grid-template-columns: repeat(64, 1fr); gap: 3px; }
+.cells i { aspect-ratio: 1; border-radius: 2px; background: #2b2f3a; transition: background .25s; }
+.cells i.cur { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (max-width: 720px) { .cells { grid-template-columns: repeat(32, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .card, .mode, .gallery figure, .cells i { transition: none; } }
+
+@media (max-width: 720px) {
+  nav { display: none; }
+  .gallery { grid-template-columns: 1fr; }
+  section { padding: 52px 0; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="vwhdd.svg" alt="">vwhdd</a>
+    <nav>
+      <a href="#features"><span class="en">Features</span><span class="ru">Возможности</span></a>
+      <a href="#remap"><span class="en">Remap</span><span class="ru">Ремап</span></a>
+      <a href="#screens"><span class="en">Screenshots</span><span class="ru">Скриншоты</span></a>
+      <a href="#install"><span class="en">Install</span><span class="ru">Установка</span></a>
+      <a href="https://github.com/aleks-spv/vwhdd">GitHub</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-set="en">EN</button><button type="button" data-set="ru">RU</button>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="hero">
+  <div class="wrap">
+    <h1><span class="en">Victoria-style disk diagnostics<br>for <b>Linux</b></span><span class="ru">Диагностика дисков в стиле Victoria<br>для <b>Linux</b></span></h1>
+    <p class="lead">
+      <span class="en">Check HDD, SSD, NVMe and SAS drives: surface scan with a latency block map, bad sector remap, SMART, self-tests and Secure Erase. A Qt6 desktop app and a fast terminal UI for servers.</span>
+      <span class="ru">Проверка HDD, SSD, NVMe и SAS: сканирование поверхности с картой блоков, ремап бэд-секторов, SMART, самотесты и Secure Erase. Графическое приложение на Qt6 и быстрый консольный интерфейс для серверов.</span>
+    </p>
+    <div class="btns">
+      <a class="btn primary" href="https://github.com/aleks-spv/vwhdd/releases/latest">⬇ <span class="en">Download</span><span class="ru">Скачать</span></a>
+      <a class="btn" href="https://github.com/aleks-spv/vwhdd">★ <span class="en">Source on GitHub</span><span class="ru">Исходники на GitHub</span></a>
+    </div>
+    <div class="badges"><span>.deb · .rpm · AppImage</span><span>GPLv3</span><span>deepin · Debian · Ubuntu · Fedora</span></div>
+    <div class="shot"><img src="screenshots/gui-surface.png" width="1280" height="800" alt="vwhdd surface scan: block map colored by access time, speed graph, status and bad block list"></div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <h2><span class="en">Everything you used Victoria for</span><span class="ru">Всё, ради чего запускали Victoria</span></h2>
+    <p class="sub"><span class="en">No Wine, no DOS boot disks. Pick a drive, run a test and watch every block light up.</span><span class="ru">Без Wine и загрузочных флешек с DOS. Выбрал диск, запустил тест, смотришь, как загорается каждый блок.</span></p>
+    <div class="grid">
+      <div class="card"><h3><span class="ico">▦</span><span class="en">Surface scan</span><span class="ru">Скан поверхности</span></h3>
+        <p class="en">Read test with a block map colored by access time, live speed graph, ETA and a bad block list. Forward, backward or butterfly, any LBA range.</p>
+        <p class="ru">Тест чтения с картой блоков по времени доступа, график скорости, ETA и список бэдов. Вперёд, назад или «бабочкой», любой диапазон LBA.</p></div>
+      <div class="card"><h3><span class="ico">⟳</span><span class="en">Remap / Refresh</span><span class="ru">Ремап / Refresh</span></h3>
+        <p class="en">Unreadable sectors are rewritten so the drive swaps them for spares. Readable data is never touched. Refresh revives weak sectors.</p>
+        <p class="ru">Нечитаемые сектора перезаписываются, и диск подменяет их резервными. Читаемые данные не трогаются. Refresh оживляет слабые сектора.</p></div>
+      <div class="card"><h3><span class="ico">♥</span>SMART</h3>
+        <p class="en">Health verdict and attributes with problems highlighted: reallocated, pending, CRC, SSD wear, NVMe spare and percentage used, SAS defects.</p>
+        <p class="ru">Вердикт здоровья и атрибуты с подсветкой проблем: переназначенные, ожидающие, CRC, износ SSD, резерв NVMe, дефекты SAS.</p></div>
+      <div class="card"><h3><span class="ico">✓</span><span class="en">Self-tests</span><span class="ru">Самотесты</span></h3>
+        <p class="en">Short, extended and conveyance self-tests with progress, abort and the drive's test log.</p>
+        <p class="ru">Короткий, расширенный и conveyance-тест с прогрессом, отменой и журналом тестов диска.</p></div>
+      <div class="card"><h3><span class="ico">i</span><span class="en">Passport</span><span class="ru">Паспорт</span></h3>
+        <p class="en">Model, firmware, WWN, capacity, 512e/4Kn sector size, rpm, SATA speed, NCQ, TRIM, HPA, DCO, AAM, APM and security state.</p>
+        <p class="ru">Модель, прошивка, WWN, ёмкость, размер сектора 512e/4Kn, обороты, скорость SATA, NCQ, TRIM, HPA, DCO, AAM, APM и состояние безопасности.</p></div>
+      <div class="card"><h3><span class="ico">⌫</span>Secure Erase</h3>
+        <p class="en">ATA Secure Erase, NVMe Format and Sanitize, SCSI Sanitize for SAS. Only methods the drive supports are offered, with strong confirmation.</p>
+        <p class="ru">ATA Secure Erase, NVMe Format и Sanitize, SCSI Sanitize для SAS. Предлагаются только методы, которые диск поддерживает, с жёстким подтверждением.</p></div>
+      <div class="card"><h3><span class="ico">⚙</span><span class="en">Drive settings</span><span class="ru">Настройки диска</span></h3>
+        <p class="en">APM, AAM, write cache and read look-ahead. HPA view and set.</p>
+        <p class="ru">APM, AAM, кэш записи и упреждающее чтение. Просмотр и установка HPA.</p></div>
+      <div class="card"><h3><span class="ico">⇄</span><span class="en">Device copy</span><span class="ru">Копирование диска</span></h3>
+        <p class="en">Clone a failing drive to another disk or an image, easy areas first, with a journal to resume later.</p>
+        <p class="ru">Клонирование умирающего диска на другой диск или в образ: сначала лёгкие участки, журнал для продолжения.</p></div>
+      <div class="card"><h3><span class="ico">&gt;_</span><span class="en">GUI and TUI</span><span class="ru">GUI и TUI</span></h3>
+        <p class="en">Qt6 desktop app with polkit, and an ncurses UI that works over SSH and in rescue systems. Save text reports.</p>
+        <p class="ru">Приложение на Qt6 с polkit и ncurses-интерфейс, который работает по SSH и в rescue-системах. Сохранение отчётов.</p></div>
+    </div>
+    <div class="live" aria-hidden="true">
+      <div class="live-head"><span>/dev/sda · <span class="en">Read test + Remap</span><span class="ru">Тест чтения + Remap</span></span><span><b id="lv-speed">172.4 MB/s</b> · <span id="lv-pct">0%</span></span></div>
+      <div class="cells" id="cells"></div>
+    </div>
+    <div class="legend">
+      <span><i class="c0"></i><span class="en">untested</span><span class="ru">не проверен</span></span>
+      <span><i class="c1"></i>&lt; 5 ms</span>
+      <span><i class="c2"></i>&lt; 20 ms</span>
+      <span><i class="c3"></i>&lt; 50 ms</span>
+      <span><i class="c4"></i>&lt; 150 ms</span>
+      <span><i class="c5"></i>&lt; 500 ms</span>
+      <span><i class="c6"></i>≥ 500 ms</span>
+      <span><i class="c7"></i><span class="en">read error</span><span class="ru">ошибка чтения</span></span>
+    </div>
+  </div>
+</section>
+
+<section id="remap" class="alt">
+  <div class="wrap">
+    <h2><span class="en">Bad blocks: four modes, like Victoria</span><span class="ru">Бэд-блоки: четыре режима, как в Victoria</span></h2>
+    <p class="sub"><span class="en">Choose what the read test does when it hits a bad block.</span><span class="ru">Выбери, что делать тесту чтения, когда он встречает плохой блок.</span></p>
+    <div class="modes">
+      <div class="mode safe"><b>Ignore</b><p class="en">Read only. Nothing is written; bad blocks are shown on the map.</p><p class="ru">Только чтение. Ничего не пишется, бэды видны на карте.</p></div>
+      <div class="mode fix"><b>Remap</b><p class="en">Unreadable sectors get zeros, the drive replaces them with spares. Readable data stays untouched.</p><p class="ru">В нечитаемые сектора пишутся нули, диск подменяет их резервными. Читаемые данные не трогаются.</p></div>
+      <div class="mode risk"><b>Erase</b><p class="en">Zero-fills the whole failed 128 KiB block. For blocks Remap cannot fix.</p><p class="ru">Затирает нулями весь сбойный блок 128 КиБ. Для блоков, которые не берёт Remap.</p></div>
+      <div class="mode slow"><b>Refresh</b><p class="en">Writes every block back with its own data to revive weak sectors. Data is kept.</p><p class="ru">Перезаписывает каждый блок его же данными, оживляя слабые сектора. Данные сохраняются.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="screens">
+  <div class="wrap">
+    <h2><span class="en">Screenshots</span><span class="ru">Скриншоты</span></h2>
+    <p class="sub"><span class="en">Dark theme, one window, every tool a tab away.</span><span class="ru">Тёмная тема, одно окно, все инструменты во вкладках.</span></p>
+    <div class="gallery">
+      <figure><a href="screenshots/gui-smart.png"><img src="screenshots/gui-smart.png" width="1280" height="800" loading="lazy" alt="SMART attributes with health badge"></a>
+        <figcaption><b>SMART</b> — <span class="en">health badge, problems highlighted</span><span class="ru">вердикт здоровья, проблемы подсвечены</span></figcaption></figure>
+      <figure><a href="screenshots/gui-passport.png"><img src="screenshots/gui-passport.png" width="1280" height="800" loading="lazy" alt="Drive passport"></a>
+        <figcaption><b><span class="en">Passport</span><span class="ru">Паспорт</span></b> — <span class="en">everything the drive reports about itself</span><span class="ru">всё, что диск сообщает о себе</span></figcaption></figure>
+      <figure><a href="screenshots/gui-self-tests.png"><img src="screenshots/gui-self-tests.png" width="1280" height="800" loading="lazy" alt="SMART self-tests"></a>
+        <figcaption><b><span class="en">Self-tests</span><span class="ru">Самотесты</span></b> — <span class="en">run, watch, abort, test log</span><span class="ru">запуск, прогресс, отмена, журнал</span></figcaption></figure>
+      <figure><a href="screenshots/gui-advanced.png"><img src="screenshots/gui-advanced.png" width="1280" height="800" loading="lazy" alt="Drive settings and Secure Erase"></a>
+        <figcaption><b>Advanced</b> — APM / AAM / <span class="en">cache and Secure Erase</span><span class="ru">кэш и Secure Erase</span></figcaption></figure>
+    </div>
+    <figure class="shot tui"><a href="screenshots/tui-scan.svg"><img src="screenshots/tui-scan.svg" loading="lazy" alt="vwhdd terminal UI during a read test with remap"></a></figure>
+    <p class="note center"><span class="en">The terminal UI: the same scan over SSH or from a rescue system.</span><span class="ru">Консольный интерфейс: тот же скан по SSH или из rescue-системы.</span></p>
+  </div>
+</section>
+
+<section id="install" class="alt">
+  <div class="wrap">
+    <h2><span class="en">Install</span><span class="ru">Установка</span></h2>
+    <p class="sub"><span class="en">Grab a package from <a href="https://github.com/aleks-spv/vwhdd/releases/latest">Releases</a>. The <code>vwhdd-gui</code> package contains the GUI, TUI and CLI; <code>vwhdd</code> is the console-only one for servers.</span><span class="ru">Скачай пакет на странице <a href="https://github.com/aleks-spv/vwhdd/releases/latest">Releases</a>. Пакет <code>vwhdd-gui</code> содержит GUI, TUI и CLI; <code>vwhdd</code> — только консоль, для серверов.</span></p>
+    <div class="tabs">
+      <div class="tabbar"><button type="button" class="on" data-tab="deb">deepin / Debian / Ubuntu</button><button type="button" data-tab="rpm">Fedora / RHEL</button><button type="button" data-tab="app">AppImage</button><button type="button" data-tab="src"><span class="en">From source</span><span class="ru">Из исходников</span></button></div>
+      <pre class="pane on" data-pane="deb"><span class="c"># GUI + TUI</span>
+sudo apt install ./vwhdd-gui_*.deb
+<span class="c"><span class="en"># console only (servers)</span><span class="ru"># только консоль (серверы)</span></span>
+sudo apt install ./vwhdd_*.deb
+
+pkexec vwhdd-gui     <span class="c"><span class="en"># or from the app menu</span><span class="ru"># или из меню приложений</span></span>
+sudo vwhdd           <span class="c"><span class="en"># terminal UI</span><span class="ru"># консольный интерфейс</span></span></pre>
+      <pre class="pane" data-pane="rpm">sudo dnf install ./vwhdd-gui-*.rpm   <span class="c"># GUI + TUI</span>
+sudo dnf install ./vwhdd-[0-9]*.rpm  <span class="c"><span class="en"># console only</span><span class="ru"># только консоль</span></span></pre>
+      <pre class="pane" data-pane="app">chmod +x vwhdd-*-x86_64.AppImage
+sudo ./vwhdd-*-x86_64.AppImage         <span class="c"># GUI</span>
+sudo ./vwhdd-*-x86_64.AppImage --tui   <span class="c"><span class="en"># terminal UI</span><span class="ru"># консольный интерфейс</span></span>
+<span class="c"><span class="en"># no Qt at all: vwhdd-tui-*-x86_64.AppImage</span><span class="ru"># совсем без Qt: vwhdd-tui-*-x86_64.AppImage</span></span></pre>
+      <pre class="pane" data-pane="src">git clone https://github.com/aleks-spv/vwhdd.git &amp;&amp; cd vwhdd
+cmake -B build -G Ninja -DVWHDD_GUI=ON   <span class="c"><span class="en"># OFF = TUI + CLI only</span><span class="ru"># OFF = только TUI + CLI</span></span>
+cmake --build build &amp;&amp; ctest --test-dir build
+
+<span class="c"><span class="en"># or packages in Docker: deb, rpm, AppImage into ./dist</span><span class="ru"># или пакеты в Docker: deb, rpm, AppImage в ./dist</span></span>
+./build-packages.sh [deb|rpm|appimage|all] [--tui-only]</pre>
+    </div>
+    <p class="note"><span class="en">Runtime: <code>smartmontools</code> (required); <code>hdparm</code>, <code>nvme-cli</code>, <code>sg3-utils</code> recommended for drive settings, Secure Erase, NVMe and SAS sanitize.</span><span class="ru">Нужен <code>smartmontools</code>; рекомендуются <code>hdparm</code>, <code>nvme-cli</code>, <code>sg3-utils</code> — для настроек диска, Secure Erase, NVMe и SAS sanitize.</span></p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="warn">
+      <p class="en"><b>⚠ Read before writing.</b> Remap, Erase, Refresh, Write zeros, Secure Erase and Sanitize write to the disk. Back up first, check SMART, and type the device name only when you are sure it is the right one. A dying drive may not survive a long test: copy the data off it first.</p>
+      <p class="ru"><b>⚠ Прочитай перед записью.</b> Remap, Erase, Refresh, Write zeros, Secure Erase и Sanitize пишут на диск. Сначала сделай бэкап, посмотри SMART и вводи имя устройства, только когда уверен, что это нужный диск. Умирающий диск может не пережить долгий тест: сначала скопируй с него данные.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>vwhdd · GPLv3 · <span class="en">fork of</span><span class="ru">форк</span> <a href="https://github.com/whdd/whdd">WHDD</a> by Andriy Utkin &amp; contributors</span>
+    <span><a href="https://github.com/aleks-spv/vwhdd">GitHub</a> · <a href="https://github.com/aleks-spv/vwhdd/releases">Releases</a> · <a href="https://github.com/aleks-spv/vwhdd/issues"><span class="en">Issues</span><span class="ru">Баги и идеи</span></a></span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  function setLang(l) {
+    root.dataset.l = l;
+    root.lang = l;
+    try { localStorage.setItem('vwhdd-lang', l); } catch (e) {}
+  }
+  var saved = null;
+  try { saved = localStorage.getItem('vwhdd-lang'); } catch (e) {}
+  var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+  setLang(saved || (/^(ru|uk|be|kk)\b/i.test(langs[0]) ? 'ru' : 'en'));
+  document.querySelectorAll('.lang button').forEach(function (b) {
+    b.addEventListener('click', function () { setLang(b.dataset.set); });
+  });
+  document.querySelectorAll('.tabbar button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.tabbar button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      document.querySelectorAll('.pane').forEach(function (p) { p.classList.toggle('on', p.dataset.pane === b.dataset.tab); });
+    });
+  });
+  var box = document.getElementById('cells');
+  if (box) {
+    var n = window.matchMedia('(max-width: 720px)').matches ? 256 : 512, cells = [];
+    for (var i = 0; i < n; i++) { var c = document.createElement('i'); box.appendChild(c); cells.push(c); }
+    var pal = ['#5c6370', '#8a919c', '#c0c5ce', '#4caf50', '#ff9800', '#f44336', '#2196f3'];
+    var pos = 0, pct = document.getElementById('lv-pct'), spd = document.getElementById('lv-speed');
+    var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function pick() {
+      var r = Math.random();
+      return r < .55 ? 0 : r < .80 ? 1 : r < .91 ? 2 : r < .965 ? 3 : r < .985 ? 4 : r < .995 ? 5 : 6;
+    }
+    function step() {
+      if (pos >= n) { cells.forEach(function (c) { c.style.background = ''; }); pos = 0; }
+      if (pos > 0) cells[pos - 1].classList.remove('cur');
+      cells[pos].style.background = pal[pick()];
+      cells[pos].classList.add('cur');
+      pos++;
+      pct.textContent = Math.round(pos * 100 / n) + '%';
+      spd.textContent = (190 - pos * 60 / n + Math.random() * 6).toFixed(1) + ' MB/s';
+    }
+    if (still) { while (pos < n) step(); } else { setInterval(step, 45); }
+  }
+})();
+</script>
+</body>
+</html>
