@@ -15,7 +15,7 @@ extern "C" {
 
 static void usage() {
     printf("vwhdd-gui %s\n"
-           "Usage: vwhdd-gui [--demo] [--tab NAME] [--screenshot FILE]\n"
+           "Usage: vwhdd-gui [--version] [--demo] [--tab NAME] [--screenshot FILE]\n"
            "  --demo             show synthetic scan data, no device access\n"
            "  --tab NAME         open the tab with this title (e.g. Passport)\n"
            "  --screenshot FILE  render the window offscreen (1280x800) to FILE and exit\n",
@@ -32,6 +32,9 @@ int main(int argc, char **argv) {
             shot = argv[++i];
         } else if (!strcmp(argv[i], "--tab") && i + 1 < argc) {
             tab = argv[++i];
+        } else if (!strcmp(argv[i], "--version") || !strcmp(argv[i], "-V")) {
+            printf("vwhdd-gui %s\n", WHDD_VERSION);
+            return 0;
         } else if (!strcmp(argv[i], "--help") || !strcmp(argv[i], "-h")) {
             usage();
             return 0;

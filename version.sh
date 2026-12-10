@@ -1,48 +1,48 @@
 #!/bin/sh
+# Print the vwhdd version: usage: version.sh [SRCDIR]
+# Releases are git tags vX.Y.Z (make them with ./release.sh X.Y.Z). Output:
+#   $VWHDD_VERSION set          -> printed as is (package builds pass it into Docker)
+#   on tag vX.Y.Z, clean tree   -> X.Y.Z
+#   N commits after vX.Y.Z      -> X.Y.Z+rN.g<hash>[.dirty<UTC time>]
+#   git, no v* tag yet          -> <VERSION>+r<all commits>.g<hash>[.dirty...]
+#   no git (tarball)            -> <VERSION>
+# dpkg and rpm order these as X.Y.Z < X.Y.Z+r1.gA < X.Y.Z+r2.gB < next release,
+# so installing any newer build upgrades the old one.
+# Upstream whdd tags (1.0 ... 3.1) have no "v" and are ignored on purpose.
 
-# check for git short hash
-if ! test "$revision"; then
-    revision=$(cd "$1" && git describe --tags 2> /dev/null)
-fi
-
-# Shallow Git clones (--depth) do not have the N tag:
-# use 'git-YYYY-MM-DD-hhhhhhh'.
-test "$revision" || revision=$(cd "$1" &&
-  git log -1 --pretty=format:"git-%cd-%h" --date=short 2> /dev/null)
-
-# Snapshots from gitweb are in a directory called whdd-hhhhhhh or
-# whdd-HEAD-hhhhhhh.
-if [ -z "$revision" ]; then
-  srcdir=$(cd "$1" && pwd)
-  case "$srcdir" in
-    */whdd-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f])
-      git_hash="${srcdir##*-}";;
-    */whdd-HEAD-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f])
-      git_hash="${srcdir##*-}";;
-  esac
-fi
-
-# no revision number found
-test "$revision" || revision=$(cd "$1" && cat RELEASE 2> /dev/null)
-
-# Append the Git hash if we have one
-test "$revision" && test "$git_hash" && revision="$revision-$git_hash"
-
-# releases extract the version number from the VERSION file
-version=$(cd "$1" && cat VERSION 2> /dev/null)
-test "$version" || version=$revision
-
-test -n "$3" && version=$version-$3
-
-if [ -z "$2" ]; then
-    echo "$version"
+if [ -n "$VWHDD_VERSION" ]; then
+    echo "$VWHDD_VERSION"
     exit
 fi
 
-NEW_REVISION="#define WHDD_VERSION \"$version\""
-OLD_REVISION=$(cat version.h 2> /dev/null)
+cd "${1:-.}" || exit 1
 
-# Update version.h only on revision changes to avoid spurious rebuilds
-if test "$NEW_REVISION" != "$OLD_REVISION"; then
-    echo "$NEW_REVISION" > "$2"
+# Only our own checkout: a tarball unpacked inside another git repo must not take its history.
+if [ "$(git rev-parse --show-toplevel 2>/dev/null)" != "$(pwd -P)" ]; then
+    cat VERSION
+    exit
+fi
+
+hash=$(git rev-parse --short=7 HEAD)
+# fileMode=false: checkouts with wrong exec bits are not "dirty".
+dirty=
+if [ -n "$(git -c core.fileMode=false status --porcelain --untracked-files=no 2>/dev/null)" ]; then
+    dirty=".dirty$(date -u +%Y%m%d%H%M%S)"
+fi
+
+if desc=$(git describe --tags --long --match 'v[0-9]*' --abbrev=7 2>/dev/null); then
+    # desc = v1.2.3-<count>-g<hash>
+    count=${desc%-g*}
+    count=${count##*-}
+    base=${desc%-*-g*}
+    base=${base#v}
+else
+    count=$(git rev-list --count HEAD)
+    base=$(cat VERSION)
+fi
+
+if [ "$count" = 0 ] && [ -z "$dirty" ]; then
+    echo "$base"
+else
+    echo "$base+r$count.g$hash$dirty"
 fi

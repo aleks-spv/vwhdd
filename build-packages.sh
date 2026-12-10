@@ -37,6 +37,12 @@ fi
 
 cd "$(dirname "$0")"
 
+# One version for every package and binary, computed here because the build
+# images have no git. Each new commit gets a higher version, so installing a
+# fresh build upgrades the old one. Override: VWHDD_VERSION=1.2.3 ./build-packages.sh
+version="$(sh version.sh .)"
+echo "vwhdd version: ${version}"
+
 build_image() {
     local dockerfile="$1"
     local base_image="$2"
@@ -44,6 +50,7 @@ build_image() {
         -f "${dockerfile}" \
         --build-arg "BASE_IMAGE=${base_image}" \
         --build-arg "VWHDD_GUI=${gui}" \
+        --build-arg "VWHDD_VERSION=${version}" \
         --target out \
         --output type=local,dest=dist \
         .
@@ -60,14 +67,31 @@ build_deb() {
     fi
 }
 
+build_rpm() {
+    build_image docker/Dockerfile.rpm "${RPM_BASE_IMAGE:-fedora:latest}"
+}
+
+build_appimage() {
+    build_image docker/Dockerfile.appimage "${APPIMAGE_BASE_IMAGE:-debian:12}"
+}
+
+# Drop older builds of the formats being rebuilt, so dist/vwhdd_*.deb matches one version.
+mkdir -p dist
+case "${format}" in
+    deb) rm -f dist/*.deb ;;
+    rpm) rm -f dist/*.rpm ;;
+    appimage) rm -f dist/*.AppImage ;;
+    all) rm -f dist/*.deb dist/*.rpm dist/*.AppImage ;;
+esac
+
 case "${format}" in
     deb) build_deb ;;
-    rpm) build_image docker/Dockerfile.rpm "${RPM_BASE_IMAGE:-fedora:latest}" ;;
-    appimage) build_image docker/Dockerfile.appimage "${APPIMAGE_BASE_IMAGE:-debian:12}" ;;
+    rpm) build_rpm ;;
+    appimage) build_appimage ;;
     all)
         build_deb
-        build_image docker/Dockerfile.rpm "${RPM_BASE_IMAGE:-fedora:latest}"
-        build_image docker/Dockerfile.appimage "${APPIMAGE_BASE_IMAGE:-debian:12}"
+        build_rpm
+        build_appimage
         ;;
 esac
 

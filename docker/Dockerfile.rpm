@@ -19,8 +19,11 @@ RUN if [ "${VWHDD_GUI}" = ON ]; then set -- qt6-qtbase-devel; else set --; fi \
     && dnf clean all
 COPY . /src
 WORKDIR /src
+# Set by build-packages.sh from the host git checkout (version.sh); empty -> VERSION file.
+ARG VWHDD_VERSION=
+ENV VWHDD_VERSION=${VWHDD_VERSION}
 RUN if [ "${VWHDD_GUI}" = ON ]; then set --; else set -- --without gui; fi \
-    && ver="$(cat VERSION)" \
+    && ver="$(sh version.sh)" \
     && mkdir -p /stage /root/rpmbuild/SOURCES \
     && cp -a /src "/stage/vwhdd-${ver}" \
     && rm -rf "/stage/vwhdd-${ver}/.git" \

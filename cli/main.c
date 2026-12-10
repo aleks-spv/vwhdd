@@ -41,7 +41,11 @@ static int ask_option_value(DC_OptionSetting *setting, DC_ProcedureOption *optio
     return 0;
 }
 
-int main() {
+int main(int argc, char **argv) {
+    if (argc > 1 && (!strcmp(argv[1], "--version") || !strcmp(argv[1], "-V"))) {
+        printf("vwhdd-cli %s\n", WHDD_VERSION);
+        return 0;
+    }
     printf(WHDD_ABOUT);
     printf("\nATTENTION! whdd-cli utility is purposed for development debugging, and as a fallback if whdd utility somehow fails to work. In other cases, consider using whdd utility, which should provide better usage experience.\n");
     int r;

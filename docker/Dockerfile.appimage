@@ -35,6 +35,9 @@ RUN mkdir -p /opt/linuxdeploy \
 
 COPY . /src
 WORKDIR /src
+# Set by build-packages.sh from the host git checkout (version.sh); empty -> VERSION file.
+ARG VWHDD_VERSION=
+ENV VWHDD_VERSION=${VWHDD_VERSION}
 RUN cmake -S . -B build -G Ninja \
         -DVWHDD_GUI="${VWHDD_GUI}" \
         -DCMAKE_INSTALL_PREFIX=/usr \
@@ -52,7 +55,7 @@ RUN cmake -S . -B build -G Ninja \
             'Categories=System;' > AppDir/usr/share/applications/vwhdd.desktop; \
     fi
 
-RUN version="$(cat VERSION)" \
+RUN version="$(sh version.sh)" \
     && if [ "${VWHDD_GUI}" = ON ]; then \
         name="vwhdd"; \
         set -- --executable AppDir/usr/sbin/vwhdd-gui \

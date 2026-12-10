@@ -102,7 +102,7 @@ QLabel *swatch(const QColor &c) {
 
 MainWindow::MainWindow(bool demo, QWidget *parent)
     : QMainWindow(parent), demo_(demo), runner_(new ScanRunner(this)) {
-    setWindowTitle(QStringLiteral("vwhdd - disk diagnostics"));
+    setWindowTitle(QStringLiteral("vwhdd %1 - disk diagnostics").arg(QCoreApplication::applicationVersion()));
     setWindowIcon(QIcon::fromTheme(QStringLiteral("vwhdd")));
 
     auto *central = new QWidget;
@@ -367,7 +367,7 @@ void MainWindow::onDeviceChanged() {
     if (d) {
         char buf[256];
         ui_dev_descr_format(buf, sizeof(buf), d);
-        setWindowTitle(QStringLiteral("vwhdd - %1").arg(QString::fromUtf8(buf)));
+        setWindowTitle(QStringLiteral("vwhdd %1 - %2").arg(QCoreApplication::applicationVersion(), QString::fromUtf8(buf)));
     }
     setRunning(runner_->running());
 }

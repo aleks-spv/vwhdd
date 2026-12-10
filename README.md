@@ -100,6 +100,31 @@ and `APPIMAGE_BASE_IMAGE` (default `debian:12`; the GUI needs Qt ≥ 6.4).
 - `rpm`: `vwhdd` and `vwhdd-gui` from `packaging/rpm/vwhdd.spec` (`docker/Dockerfile.rpm`)
 - `appimage`: one `vwhdd-<VERSION>-x86_64.AppImage` with GUI and TUI (`docker/Dockerfile.appimage`)
 
+### Versions and upgrades
+
+Versions follow [SemVer](https://semver.org) and releases are git tags `vX.Y.Z`:
+
+| Build from | Version |
+|------------|---------|
+| the tag `v0.2.0` | `0.2.0` |
+| 5 commits after it | `0.2.0+r5.g1a2b3c4` |
+| uncommitted changes | `0.2.0+r5.g1a2b3c4.dirty20261210120000` |
+| a tarball without git | contents of `VERSION` |
+
+The same string goes into the packages, `vwhdd --version`, the TUI header and the GUI window title.
+Every commit raises it automatically, so installing a newer package upgrades the old one:
+
+```sh
+sudo apt install ./dist/vwhdd_*.deb ./dist/vwhdd-gui_*.deb   # deb: upgrades in place
+sudo dnf install ./dist/vwhdd-*.rpm                          # rpm: same
+```
+
+`dist/` keeps only the latest build of each format.
+
+To release: `./release.sh 0.2.0` (fix → bump Z, feature → Y, breaking change → X). It checks the
+tree is clean and the number is newer, writes `VERSION`, commits and creates the tag `v0.2.0`;
+push it with `git push origin v0.2.0`. A one-off override: `VWHDD_VERSION=1.0.0 ./build-packages.sh`.
+
 ## Build from source
 
 Dependencies (Debian names): `cmake`, `ninja-build`, `g++`, `pkgconf`, `libncurses-dev`, `qt6-base-dev`.

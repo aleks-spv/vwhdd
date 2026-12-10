@@ -18,7 +18,18 @@ RUN if [ "${VWHDD_GUI}" = ON ]; then set -- qt6-base-dev; else set --; fi \
     && rm -rf /var/lib/apt/lists/*
 COPY . /src
 WORKDIR /src
-RUN if [ "${VWHDD_GUI}" = ON ]; then set --; else set -- -Pnogui; fi \
+# Set by build-packages.sh from the host git checkout (version.sh); empty -> VERSION file.
+ARG VWHDD_VERSION=
+ENV VWHDD_VERSION=${VWHDD_VERSION}
+# The package version comes from debian/changelog: add an entry for this build
+# so that installing a newer build upgrades the installed one.
+RUN ver="$(sh version.sh)" \
+    && if [ "$(dpkg-parsechangelog -S Version)" != "${ver}" ]; then \
+        { printf 'vwhdd (%s) unstable; urgency=medium\n\n  * Build %s.\n\n -- vwhdd maintainers <vwhdd@localhost>  %s\n\n' \
+            "${ver}" "${ver}" "$(date -R)"; cat debian/changelog; } > /tmp/changelog \
+        && mv /tmp/changelog debian/changelog; \
+    fi \
+    && if [ "${VWHDD_GUI}" = ON ]; then set --; else set -- -Pnogui; fi \
     && dpkg-buildpackage -us -uc -b "$@" \
     && mkdir -p /debs \
     && mv ../*.deb /debs/

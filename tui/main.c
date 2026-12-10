@@ -340,7 +340,16 @@ static void actions_menu(DC_Dev *dev) {
         run_procedure(dev, procs[sel]);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    if (argc > 1 && (!strcmp(argv[1], "--version") || !strcmp(argv[1], "-V"))) {
+        printf("vwhdd %s\n", WHDD_VERSION);
+        return 0;
+    }
+    if (argc > 1) {
+        printf("vwhdd %s - disk drive diagnostics (terminal UI)\n"
+               "Usage: vwhdd [--version]\n", WHDD_VERSION);
+        return strcmp(argv[1], "--help") && strcmp(argv[1], "-h") ? 1 : 0;
+    }
     setlocale(LC_ALL, "");
     if (dc_init()) {
         fprintf(stderr, "libdevcheck init failed\n");
