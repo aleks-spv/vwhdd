@@ -30,7 +30,7 @@ RUN ver="$(sh version.sh)" \
         && mv /tmp/changelog debian/changelog; \
     fi \
     && if [ "${VWHDD_GUI}" = ON ]; then set --; else set -- -Pnogui; fi \
-    && dpkg-buildpackage -us -uc -b "$@" \
+    && DEB_BUILD_OPTIONS=noautodbgsym dpkg-buildpackage -us -uc -b "$@" \
     && mkdir -p /debs \
     && mv ../*.deb /debs/
 

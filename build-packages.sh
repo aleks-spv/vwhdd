@@ -41,6 +41,9 @@ cd "$(dirname "$0")"
 # images have no git. Each new commit gets a higher version, so installing a
 # fresh build upgrades the old one. Override: VWHDD_VERSION=1.2.3 ./build-packages.sh
 version="$(sh version.sh .)"
+# The version above already carries the git info; buildx's own provenance lookup
+# only warns when git refuses a checkout owned by another user.
+export BUILDX_GIT_INFO=false
 echo "vwhdd version: ${version}"
 
 build_image() {

@@ -16,28 +16,37 @@ if [ -n "$VWHDD_VERSION" ]; then
 fi
 
 cd "${1:-.}" || exit 1
+top=$(pwd -P)
+
+# Trust this checkout even when it belongs to another user (sudo, shared /opt):
+# git refuses such repos ("dubious ownership"). Only read-only commands run here.
+g() { git -c safe.directory="$top" "$@"; }
 
 # Only our own checkout: a tarball unpacked inside another git repo must not take its history.
-if [ "$(git rev-parse --show-toplevel 2>/dev/null)" != "$(pwd -P)" ]; then
+if [ "$(g rev-parse --show-toplevel 2>/dev/null)" != "$top" ]; then
+    if [ -e .git ]; then
+        echo "warning: git cannot read $top (is git installed?);" \
+            "using plain VERSION, builds will not upgrade each other" >&2
+    fi
     cat VERSION
     exit
 fi
 
-hash=$(git rev-parse --short=7 HEAD)
+hash=$(g rev-parse --short=7 HEAD)
 # fileMode=false: checkouts with wrong exec bits are not "dirty".
 dirty=
-if [ -n "$(git -c core.fileMode=false status --porcelain --untracked-files=no 2>/dev/null)" ]; then
+if [ -n "$(g -c core.fileMode=false status --porcelain --untracked-files=no 2>/dev/null)" ]; then
     dirty=".dirty$(date -u +%Y%m%d%H%M%S)"
 fi
 
-if desc=$(git describe --tags --long --match 'v[0-9]*' --abbrev=7 2>/dev/null); then
+if desc=$(g describe --tags --long --match 'v[0-9]*' --abbrev=7 2>/dev/null); then
     # desc = v1.2.3-<count>-g<hash>
     count=${desc%-g*}
     count=${count##*-}
     base=${desc%-*-g*}
     base=${base#v}
 else
-    count=$(git rev-list --count HEAD)
+    count=$(g rev-list --count HEAD)
     base=$(cat VERSION)
 fi
 

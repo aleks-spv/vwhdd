@@ -1,3 +1,5 @@
+// Tests call code inside assert(): keep it in Release (-DNDEBUG) builds, e.g. dh_auto_test.
+#undef NDEBUG
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
