@@ -34,6 +34,21 @@
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
 }
 </script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type":"Question","name":"Is vwhdd a clone of Victoria or MHDD?","acceptedAnswer":{"@type":"Answer","text":"No. vwhdd is its own tool with a similar idea: surface scan with a block map, bad sector remap, SMART, self-tests, Secure Erase. Native Linux program, not a port. Fork of WHDD."}},
+    {"@type":"Question","name":"Does it work on SSD and NVMe?","acceptedAnswer":{"@type":"Answer","text":"Yes. SATA HDD/SSD, NVMe and SAS. SMART, self-tests, Secure Erase and Sanitize offered only for methods the drive supports."}},
+    {"@type":"Question","name":"Do I need Wine or a DOS boot disk?","acceptedAnswer":{"@type":"Answer","text":"No. vwhdd runs natively on Linux. ncurses TUI works over SSH and in rescue systems. GUI uses polkit."}},
+    {"@type":"Question","name":"What is the difference between Remap, Erase and Refresh?","acceptedAnswer":{"@type":"Answer","text":"Remap: unreadable sectors get zeros, drive reallocates to spares, readable data untouched. Erase: zero-fills the whole failed 128 KiB block. Refresh: reads every block and writes same data back to revive weak sectors, data kept."}},
+    {"@type":"Question","name":"Is it safe? Can it destroy data?","acceptedAnswer":{"@type":"Answer","text":"Read test and Ignore mode never write. Remap, Erase, Refresh, Write zeros, Secure Erase and Sanitize write to disk and can destroy data. Every write asks you to type the device name. Back up first."}},
+    {"@type":"Question","name":"What dependencies does it need?","acceptedAnswer":{"@type":"Answer","text":"smartmontools is required. hdparm, nvme-cli and sg3-utils are recommended. Package manager installs smartmontools automatically."}},
+    {"@type":"Question","name":"How is vwhdd different from ddrescue?","acceptedAnswer":{"@type":"Answer","text":"ddrescue clones a failing drive. vwhdd scans surface, shows block map, remaps bad sectors in place, runs SMART and self-tests, does Secure Erase. They complement: copy data first with ddrescue, then repair with vwhdd."}}
+  ]
+}
+</script>
 <style>
 :root {
   --bg: #1e1e2e; --panel: #252836; --panel2: #2b2f3a; --line: #343849;
@@ -293,6 +308,26 @@ cmake --build build &amp;&amp; ctest --test-dir build
 ./build-packages.sh [deb|rpm|appimage|all] [--tui-only]</pre>
     </div>
     <p class="note"><span class="en">Runtime: <code>smartmontools</code> (required); <code>hdparm</code>, <code>nvme-cli</code>, <code>sg3-utils</code> recommended for drive settings, Secure Erase, NVMe and SAS sanitize.</span><span class="ru">Нужен <code>smartmontools</code>; рекомендуются <code>hdparm</code>, <code>nvme-cli</code>, <code>sg3-utils</code> — для настроек диска, Secure Erase, NVMe и SAS sanitize.</span></p>
+  </div>
+</section>
+
+<section id="faq" class="alt">
+  <div class="wrap">
+    <h2><span class="en">FAQ</span><span class="ru">Частые вопросы</span></h2>
+    <details><summary><span class="en">Is vwhdd a clone of Victoria / MHDD?</span><span class="ru">vwhdd — это клон Victoria / MHDD?</span></summary>
+      <p><span class="en">No. vwhdd is its own tool with a similar idea: surface scan with a block map, bad sector remap, SMART, self-tests, Secure Erase. If you know Victoria or MHDD, you will feel at home, but it is a native Linux program, not a port or wrapper. It is a fork of WHDD.</span><span class="ru">Нет. vwhdd — самостоятельный инструмент с похожей идеей: сканирование поверхности с картой блоков, ремап бэдов, SMART, самотесты, Secure Erase. Кто работал с Victoria или MHDD, разберётся сразу, но это нативная Linux-программа, а не порт или обёртка. Форк WHDD.</span></p></details>
+    <details><summary><span class="en">Does it work on SSD and NVMe?</span><span class="ru">Работает на SSD и NVMe?</span></summary>
+      <p><span class="en">Yes. SATA HDD/SSD, NVMe and SAS. SMART, self-tests, Secure Erase / Sanitize are offered only for methods the drive supports.</span><span class="ru">Да. SATA HDD/SSD, NVMe и SAS. SMART, самотесты, Secure Erase / Sanitize предлагаются только для методов, которые диск поддерживает.</span></p></details>
+    <details><summary><span class="en">Do I need Wine or a DOS boot disk?</span><span class="ru">Нужен Wine или загрузочный диск DOS?</span></summary>
+      <p><span class="en">No. vwhdd runs natively on Linux. The ncurses TUI works over SSH and in rescue systems (SystemRescue, Clonezilla). The GUI uses polkit for root access.</span><span class="ru">Нет. vwhdd работает нативно на Linux. Консольный интерфейс работает по SSH и в rescue-системах (SystemRescue, Clonezilla). GUI использует polkit для прав root.</span></p></details>
+    <details><summary><span class="en">What is the difference between Remap, Erase and Refresh?</span><span class="ru">Чем отличаются Remap, Erase и Refresh?</span></summary>
+      <p><span class="en">Remap: unreadable sectors get zeros, the drive reallocates them to spares, readable data is untouched. Erase: zero-fills the whole failed 128 KiB block (for blocks Remap cannot fix). Refresh: reads every block and writes the same data back to revive weak sectors, data is kept.</span><span class="ru">Remap: в нечитаемые сектора пишутся нули, диск подменяет их резервными, читаемые данные не трогаются. Erase: затирает нулями весь сбойный блок 128 КиБ (для блоков, которые не берёт Remap). Refresh: перезаписывает каждый блок его же данными, оживляя слабые сектора, данные сохраняются.</span></p></details>
+    <details><summary><span class="en">Is it safe? Can it destroy data?</span><span class="ru">Безопасно? Может уничтожить данные?</span></summary>
+      <p><span class="en">Read test and Ignore mode never write. Remap, Erase, Refresh, Write zeros, Secure Erase and Sanitize write to disk and can destroy data. Every write operation asks you to type the device name first. Back up before you start.</span><span class="ru">Тест чтения и режим Ignore ничего не пишут. Remap, Erase, Refresh, Write zeros, Secure Erase и Sanitize пишут на диск и могут уничтожить данные. Каждая операция записи просит ввести имя устройства. Сделай бэкап перед началом.</span></p></details>
+    <details><summary><span class="en">What dependencies does it need?</span><span class="ru">Какие зависимости нужны?</span></summary>
+      <p><span class="en">smartmontools is required. hdparm (ATA settings, Secure Erase), nvme-cli (NVMe) and sg3-utils (SAS) are recommended. The package manager installs smartmontools automatically; the rest are optional.</span><span class="ru">Обязателен smartmontools. Рекомендуются hdparm (настройки ATA, Secure Erase), nvme-cli (NVMe) и sg3-utils (SAS). Менеджер пакетов ставит smartmontools автоматически, остальное опционально.</span></p></details>
+    <details><summary><span class="en">How is vwhdd different from ddrescue?</span><span class="ru">Чем vwhdd отличается от ddrescue?</span></summary>
+      <p><span class="en">ddrescue clones a failing drive. vwhdd scans the surface, shows a block map, remaps bad sectors in place, runs SMART and self-tests, does Secure Erase. They complement each other: copy data off first with ddrescue, then repair with vwhdd.</span><span class="ru">ddrescue клонирует умирающий диск. vwhdd сканирует поверхность, показывает карту блоков, ремапит бэды на месте, запускает SMART и самотесты, делает Secure Erase. Они дополняют друг друга: сначала скопируй данные через ddrescue, потом чини через vwhdd.</span></p></details>
   </div>
 </section>
 
